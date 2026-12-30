@@ -1,0 +1,35 @@
+/* Physique de conduite commune à la Course et au RP.
+   c : { x, z, h (cap), vx, vz, r (vitesse de rotation) } ; cmd : { gaz, frein, main, volant }
+   p : { vmax, acc, adherence (accélération latérale max), reponse, frein, direction } */
+(function () {
+  const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+  window.NovaConduite = function (c, cmd, p, dt) {
+    let fx = Math.sin(c.h), fz = Math.cos(c.h);
+    let v = c.vx * fx + c.vz * fz;
+    const a = Math.abs(v);
+    // boîte : forte poussée au départ, qui diminue près de la vitesse maximale
+    if (cmd.gaz) v += v < -.5 ? 22 * dt : p.acc * .6 * Math.max(0, 1.15 - Math.pow(Math.max(v, 0) / p.vmax, 2) * 1.15) * dt;
+    if (cmd.frein) v -= (v > .5 ? p.frein : 8) * dt;                  // freinage puis marche arrière
+    if (cmd.main) v -= Math.sign(v) * Math.min(a, 9 * dt);
+    if (!cmd.gaz && !cmd.frein) v -= Math.sign(v) * Math.min(a, (1.2 + a * .08) * dt);
+    v = borne(v, -10, p.vmax + 3);
+    // direction : braquage large à basse vitesse, fin à haute vitesse
+    const roues = cmd.volant * p.direction * (.56 - .42 * Math.min(1, a / 45));
+    const limite = p.adherence * (cmd.main ? 1.5 : 1) / Math.max(a, 8);
+    const voulu = borne(v * Math.tan(roues) / 2.8, -limite, limite);
+    c.r += (voulu - c.r) * Math.min(1, p.reponse * dt);
+    // vitesse latérale : les pneus ne la corrigent que dans la limite de leur adhérence
+    let lx = c.vx - (c.vx * fx + c.vz * fz) * fx, lz = c.vz - (c.vx * fx + c.vz * fz) * fz;
+    c.vx = fx * v + lx; c.vz = fz * v + lz;
+    c.h -= c.r * dt;
+    fx = Math.sin(c.h); fz = Math.cos(c.h);
+    v = c.vx * fx + c.vz * fz; lx = c.vx - fx * v; lz = c.vz - fz * v;
+    const glisse = Math.hypot(lx, lz);
+    const tenue = p.tenue || 1;
+    const prise = (cmd.main ? p.adherence * .16 : p.adherence * tenue) * dt + glisse * (cmd.main ? .3 : 1.2 * tenue) * dt;
+    const k = glisse > 1e-4 ? Math.max(0, glisse - prise) / glisse : 0;
+    c.vx = fx * v + lx * k; c.vz = fz * v + lz * k;
+    c.x += c.vx * dt; c.z += c.vz * dt;
+    return { v, glisse: glisse * k };
+  };
+})();
