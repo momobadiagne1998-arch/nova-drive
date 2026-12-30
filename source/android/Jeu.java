@@ -57,7 +57,7 @@ public class Jeu extends Activity {
           });
         }
       });
-      web.loadDataWithBaseURL("file:///android_asset/", "<html></html>", "text/html", "utf-8", null);
+      web.loadUrl("file:///android_asset/vide.html");
     }
     new Thread() { @Override public void run() { chercherMiseAJour(Math.max(incluse, pref.getInt("version", 0))); } }.start();
   }
