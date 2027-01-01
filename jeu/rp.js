@@ -313,7 +313,9 @@ window.NovaRP = function (j) {
   // personnages : joueur, piétons, supporters
   const personne = (n, couleur) => { const g = window.NovaReal.personne(n, couleur); S.add(g); return g; };
   const marcher = window.NovaReal.marcher;
-  const heros = personne(1, 0xff7a18);
+  let heros = window.NovaReal.personne(1, null, window.NovaReal.tenue(P)), tenueMise = JSON.stringify(window.NovaReal.tenue(P)); S.add(heros);
+  // le personnage choisi au Marché, reconstruit seulement s'il a changé
+  function habillerHeros() { const t = window.NovaReal.tenue(P), cle = JSON.stringify(t); if (cle === tenueMise) return; tenueMise = cle; S.remove(heros); heros = window.NovaReal.personne(1, null, t); heros.visible = false; S.add(heros); }
   for (let i = 0; i < 14; i++) { const f = personne(i + 2); f.position.set(meet.cx - 16 + i * 2.5, .1, meet.cz + 14 + (i % 2) * 1.6); f.rotation.y = Math.PI; fans.push(f); }
   const pietons = Array.from({ length: 24 }, (_, n) => {
     const i = (n % 4) - 2, k = Math.floor(n / 4) % 4 - 2;
@@ -680,7 +682,7 @@ window.NovaRP = function (j) {
     if (auto.pilote) { auto.pilote.visible = !e.aPied && !V_; auto.g.rotation.z = V_ || e.aPied ? 0 : e.braq * Math.min(1, Math.abs(e.v) / 18) * .5; } else auto.g.rotation.z = 0;
     auto.g.position.set(e.x, 0, e.z); auto.g.rotation.y = e.cap; auto.g.visible = e.aPied || !!V_ || P.vue % 4 !== 2;
     auto.roues.forEach((w, i) => { if (i < 2) w.p.rotation.y = -e.braq * .45; w.r.rotation.x += e.v * dt / .47; });
-    heros.visible = e.aPied; heros.position.set(e.px, .1, e.pz); heros.rotation.y = e.pcap;
+    habillerHeros(); heros.visible = e.aPied; heros.position.set(e.px, .1, e.pz); heros.rotation.y = e.pcap;
 
     phare.intensity = P.phares ? 2.2 : 0;
     const on = Math.floor(t * 2.6) % 2 === 0; clignos[0].visible = clig === 1 && on; clignos[1].visible = clig === -1 && on;
@@ -700,9 +702,12 @@ window.NovaRP = function (j) {
     const [, dist, haut, regard] = e.aPied ? ['', 3.9, 2.35, 1.25] : j.VUES[P.vue % 4];
     const but = new T.Vector3(x - Math.sin(cap) * dist, haut, z - Math.cos(cap) * dist);
     if (V_) { const d = P.vue % 4 === 1 ? 30 : V_.k === 'heli' ? 15 : 22; but.set(x - Math.sin(cap) * d, V_.y + d * .38, z - Math.cos(cap) * d); }
-    if (interieur) C.position.copy(but); else C.position.lerp(but, 1 - Math.exp(-6 * dt));
+    window.NovaRegard.suivre(e.aPied ? 0 : e.v, dt); if (!interieur) window.NovaRegard.tourner(but, x, z);
+    if (e.aPied && window.NovaRegard.actif()) but.y = Math.max(but.y, 3.4);
+    if (interieur) C.position.copy(but); else C.position.lerp(but, window.NovaRegard.actif() ? 1 : 1 - Math.exp(-6 * dt));
     window.NovaCam(C, e.aPied || V_ ? 0 : e.v, dt, true); if (auto) feuxStop(auto.g, !e.aPied && (j.commandes().frein || j.commandes().main));
-    C.lookAt(x + Math.sin(cap) * 8, V_ ? V_.y + 2 : regard, z + Math.cos(cap) * 8);
+    const vers = cap + window.NovaRegard.a, devant = interieur ? 8 : 8 * Math.max(0, Math.cos(window.NovaRegard.a));
+    C.lookAt(x + Math.sin(vers) * devant, V_ ? V_.y + 2 : regard, z + Math.cos(vers) * devant);
     dome.position.y = V_ ? V_.y * .8 : 0;
     fume -= dt;
     if (fume <= 0) { fume = .09; const nez = { x: e.x + Math.sin(e.cap) * 1.8, y: .2, z: e.z + Math.cos(e.cap) * 1.8 }; if (P.rp.degats > 45) fx.fumee(nez, P.rp.degats > 75); if (!e.aPied && glisse > 4) fx.poussiere({ x: e.x - Math.sin(e.cap) * 1.5, y: 0, z: e.z - Math.cos(e.cap) * 1.5 }); }

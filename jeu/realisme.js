@@ -51,8 +51,18 @@ window.NovaReal = (function () {
   const mats = new Map(), mat = c => { if (!mats.has(c)) mats.set(c, new T.MeshStandardMaterial({ color: c, roughness: .72, metalness: 0, emissive: c, emissiveIntensity: .07 })); return mats.get(c); };
   const PEAUX = [0x4a2a18, 0x6b4028, 0x8d5524, 0xc68642, 0xe0ac69], HAUTS = [0xc0392b, 0x1f618d, 0xd4a017, 0x148f77, 0x6c3483, 0xecf0f1, 0x2c3e50, 0xd35400];
   const BAS = [0x1b2436, 0x2e3a52, 0x4a4238, 0x23272e, 0x8a7a60], CHEVEUX = [0x0d0a09, 0x1c120c, 0x0d0a09, 0x3a2414];
-  function personne(n, couleur) {
-    const F = formes(), g = new T.Group(), peau = mat(PEAUX[(n * 3) % PEAUX.length]), haut = mat(couleur || HAUTS[n % HAUTS.length]), bas = mat(BAS[(n * 7) % BAS.length]), noir = mat(0x111114);
+  const HEROS = [
+    { nom: 'Moussa', prix: 0, peau: 0x6b4028, haut: 0xff7a18, bas: 0x2e3a52, coiffe: 'court', cheveux: 0x0d0a09, chaussures: 0xffffff },
+    { nom: 'Awa', prix: 800, peau: 0x4a2a18, haut: 0xd81b60, bas: 0x1b2436, coiffe: 'long_', cheveux: 0x0d0a09, chaussures: 0xffffff, manches: true },
+    { nom: 'Ibrahima', prix: 1000, peau: 0x4a2a18, haut: 0x148f77, bas: 0x4a4238, coiffe: 'afro', cheveux: 0x0d0a09, chaussures: 0x15151a },
+    { nom: 'Fatou', prix: 1200, peau: 0x8d5524, haut: 0xd4a017, bas: 0x6c3483, coiffe: 'afro', cheveux: 0x1c120c, chaussures: 0xc0392b, sac: true, manches: true },
+    { nom: 'Cheikh', prix: 1500, peau: 0x6b4028, haut: 0xecf0f1, bas: 0xecf0f1, coiffe: 'court', cheveux: 0x0d0a09, chaussures: 0x6b4028, lunettes: true, manches: true },
+    { nom: 'Mariama', prix: 2000, peau: 0x6b4028, haut: 0x1f618d, bas: 0x23272e, coiffe: 'casquette', cheveux: 0xc0392b, chaussures: 0xffffff, sac: true },
+    { nom: 'Pilote Nova', prix: 3000, peau: 0x8d5524, haut: 0x20d6ff, bas: 0x12233f, coiffe: 'casquette', cheveux: 0x12233f, chaussures: 0x20d6ff, lunettes: true, manches: true },
+    { nom: 'Champion', prix: 5000, peau: 0x4a2a18, haut: 0xe8b923, bas: 0x111114, coiffe: 'court', cheveux: 0x0d0a09, chaussures: 0xe8b923, lunettes: true, sac: true, manches: true }];
+  function tenue(P) { const i = HEROS[P.perso] ? P.perso : 0; return Object.assign({}, HEROS[i], (P.tenues || {})[i]); }
+  function personne(n, couleur, st) {
+    const F = formes(), g = new T.Group(), peau = mat(st ? st.peau : PEAUX[(n * 3) % PEAUX.length]), haut = mat(st ? st.haut : couleur || HAUTS[n % HAUTS.length]), bas = mat(st ? st.bas : BAS[(n * 7) % BAS.length]), noir = mat(0x111114);
     const piece = (geo, m, p, x, y, z, ombre) => { const o = new T.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = !!ombre; p.add(o); return o; };
     const art = (p, x, y) => { const a = new T.Group(); a.position.set(x, y, 0); p.add(a); return a; };
     const corps = art(g, 0, 0);
@@ -62,17 +72,17 @@ window.NovaReal = (function () {
     for (const o of corps.children.slice()) if (o !== tetiere && o.isMesh && o.position.y === 1.47) { o.position.y = 0; tetiere.add(o); }
     tetiere.scale.setScalar(1.16);
     piece(F.iris, mat([0x3b2413, 0x1d120b, 0x2b4a63][n % 5 === 2 ? 2 : n % 2]), tetiere); piece(F.reflets, mat(0xffffff), tetiere);
-    if (n % 6 === 1) piece(F.lunettes, noir, tetiere);
+    if (st ? st.lunettes : n % 6 === 1) piece(F.lunettes, noir, tetiere);
     piece(F.col, mat(n % 2 ? 0xf5f5f5 : 0x20242c), corps, 0, .95);
-    if (n % 4 === 2) piece(F.sac, mat(HAUTS[(n + 5) % HAUTS.length]), corps, 0, .95, 0, true);
-    const coiffe = n % 7 === 3 ? F.casquette : [F.court, F.afro, F.long_][n % 3];
-    piece(coiffe, mat(coiffe === F.casquette ? HAUTS[(n + 2) % HAUTS.length] : CHEVEUX[n % CHEVEUX.length]), tetiere, 0, 0, 0, true);
+    if (st ? st.sac : n % 4 === 2) piece(F.sac, mat(HAUTS[(n + 5) % HAUTS.length]), corps, 0, .95, 0, true);
+    const coiffe = st ? F[st.coiffe] : n % 7 === 3 ? F.casquette : [F.court, F.afro, F.long_][n % 3];
+    piece(coiffe, mat(st ? st.cheveux : coiffe === F.casquette ? HAUTS[(n + 2) % HAUTS.length] : CHEVEUX[n % CHEVEUX.length]), tetiere, 0, 0, 0, true);
     const cuisses = [], genoux = [], epaules = [], coudes = [];
     for (const c of [-1, 1]) {
       const h = art(corps, c * .095, .9); cuisses.push(h); piece(F.cuisse, bas, h, 0, 0, 0, true);
-      const k = art(h, 0, -.43); genoux.push(k); piece(F.tibia, n % 5 === 4 ? peau : bas, k, 0, 0, 0, true); piece(F.chaussure, mat(n % 4 ? HAUTS[(n + 4) % HAUTS.length] : 0x15151a), k); piece(F.semelle, mat(0xf2f2f2), k);
+      const k = art(h, 0, -.43); genoux.push(k); piece(F.tibia, !st && n % 5 === 4 ? peau : bas, k, 0, 0, 0, true); piece(F.chaussure, mat(st ? st.chaussures : n % 4 ? HAUTS[(n + 4) % HAUTS.length] : 0x15151a), k); piece(F.semelle, mat(0xf2f2f2), k);
       const e = art(corps, c * .245, 1.43); epaules.push(e); e.rotation.z = c * .09; e.position.x = c * .232; piece(F.bras, haut, e);
-      const u = art(e, 0, -.3); coudes.push(u); piece(F.avant, n % 2 ? peau : haut, u); piece(F.main, peau, u);
+      const u = art(e, 0, -.3); coudes.push(u); piece(F.avant, (st ? !st.manches : n % 2) ? peau : haut, u); piece(F.main, peau, u);
     }
     g.scale.setScalar(.96 + (n % 5) * .025);
     g.userData = { corps, cuisses, genoux, epaules, coudes };
@@ -179,5 +189,5 @@ window.NovaReal = (function () {
       }
     };
   }
-  return { fondre, M, personne, marcher, acclamer, foule, allege, effets };
+  return { fondre, M, HEROS, tenue, personne, marcher, acclamer, foule, allege, effets };
 })();

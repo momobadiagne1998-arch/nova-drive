@@ -9,6 +9,29 @@
     C.zoom += (z - C.zoom) * Math.min(1, 4 * dt); C.updateProjectionMatrix();
     if (secoue && k > .7) { C.position.x += (Math.random() - .5) * .07 * (k - .7); C.position.y += (Math.random() - .5) * .07 * (k - .7); }
   };
+  // caméra au doigt : on glisse sur l'écran (hors boutons) pour regarder autour de soi
+  window.NovaRegard = {
+    a: 0, h: 0, doigt: null, lache: 0,
+    brancher(toile, permis) {
+      toile.style.touchAction = 'none';
+      toile.addEventListener('pointerdown', e => { if (permis() && !this.doigt) { this.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; toile.setPointerCapture(e.pointerId); } });
+      toile.addEventListener('pointermove', e => {
+        const d = this.doigt; if (!d || d.id !== e.pointerId || !permis()) return;
+        const tourne = matchMedia('(orientation:portrait)').matches, dx = tourne ? e.clientY - d.y : e.clientX - d.x, dy = tourne ? d.x - e.clientX : e.clientY - d.y;
+        this.a = Math.atan2(Math.sin(this.a - dx * .009), Math.cos(this.a - dx * .009)); this.h = borne(this.h + dy * .025, -1.6, 8);
+        d.x = e.clientX; d.y = e.clientY;
+      });
+      for (const n of ['pointerup', 'pointercancel']) toile.addEventListener(n, e => { if (this.doigt && this.doigt.id === e.pointerId) { this.doigt = null; this.lache = performance.now(); } });
+    },
+    // en roulant, la caméra revient derrière la voiture deux secondes après avoir lâché
+    suivre(v, dt) { if (!this.doigt && Math.abs(v) > 3 && performance.now() - this.lache > 2000) { const k = Math.exp(-3 * dt); this.a *= k; this.h *= k; } },
+    actif() { return Math.abs(this.a) > .01 || Math.abs(this.h) > .05; },
+    tourner(pos, x, z) {
+      const ox = pos.x - x, oz = pos.z - z, c = Math.cos(this.a), s = Math.sin(this.a);
+      pos.x = x + ox * c + oz * s; pos.z = z - ox * s + oz * c; pos.y = Math.max(.6, pos.y + this.h);
+    },
+    zero() { this.a = this.h = 0; this.doigt = null; }
+  };
   window.NovaConduite = function (c, cmd, p, dt) {
     let fx = Math.sin(c.h), fz = Math.cos(c.h);
     let v = c.vx * fx + c.vz * fz;

@@ -265,9 +265,10 @@ window.NovaDefi = function (j) {
     // caméra
     const [, dist, haut, regard] = j.VUES[P.vue % 4], fx = Math.sin(e.cap), fz = Math.cos(e.cap);
     const but = new T.Vector3(e.x - fx * dist, e.y + haut + (P.vue % 4 < 2 ? 1.5 : 0), e.z - fz * dist);
-    if (P.vue % 4 === 2) C.position.copy(but); else if (!e.noyade) C.position.lerp(but, 1 - Math.exp(-9 * dt));
+    const dedans = P.vue % 4 === 2; window.NovaRegard.suivre(Math.hypot(e.vx, e.vz), dt); if (!dedans) window.NovaRegard.tourner(but, e.x, e.z);
+    if (dedans) C.position.copy(but); else if (!e.noyade) C.position.lerp(but, window.NovaRegard.actif() ? 1 : 1 - Math.exp(-9 * dt));
     window.NovaCam(C, e.noyade ? 0 : Math.hypot(e.vx, e.vz), dt, true);
-    if (e.noyade) C.lookAt(e.x, e.y, e.z); else C.lookAt(e.x + fx * 9, e.y + regard + e.vy * .12, e.z + fz * 9);
+    if (e.noyade) C.lookAt(e.x, e.y, e.z); else { const vers = Math.atan2(fx, fz) + window.NovaRegard.a, devant = dedans ? 9 : 9 * Math.max(0, Math.cos(window.NovaRegard.a)); C.lookAt(e.x + Math.sin(vers) * devant, e.y + regard + e.vy * .12, e.z + Math.cos(vers) * devant); }
     fxD.maj(dt, C); dome.position.copy(C.position); eau.offset.x += dt * .004; eau.offset.y += dt * .0025;
     // interface
     e.duree -= dt;
