@@ -294,5 +294,5 @@ window.NovaDefi = function (j) {
     return j.photo(S, c);
   }
   function redimensionner(w, h) { C.aspect = w / h; C.fov = w < h ? 82 : 66; C.updateProjectionMatrix(); }
-  return { NIVEAUX, boucle, entrer, quitter, image, redimensionner };
+  return { etat: () => e, NIVEAUX, boucle, entrer, quitter, image, redimensionner };
 };

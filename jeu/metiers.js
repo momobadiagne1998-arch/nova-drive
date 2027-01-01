@@ -7,7 +7,10 @@ window.NovaMetiers = function (o) {
     { id: 'ambulance', ico: '🚑', nom: 'Ambulancier', info: 'Emmène le blessé à l’hôpital avant la fin du temps.' },
     { id: 'police', ico: '🚓', nom: 'Policier', info: 'Rattrape le fuyard et colle-le 4 secondes.' },
     { id: 'depanneur', ico: '🛠️', nom: 'Dépanneur', info: 'Remorque une voiture en panne jusqu’au garage.' },
-    { id: 'eboueur', ico: '🗑️', nom: 'Agent de propreté', info: 'Vide six poubelles dans la ville.' }
+    { id: 'eboueur', ico: '🗑️', nom: 'Agent de propreté', info: 'Vide six poubelles dans la ville.' },
+    { id: 'navette', ico: '🏨', nom: 'Navette d’hôtel', info: 'Va chercher trois touristes et ramène-les à l’hôtel.' },
+    { id: 'repas', ico: '🍲', nom: 'Livreur de repas', info: 'Deux plats à livrer chauds. Les chocs les renversent.' },
+    { id: 'guide', ico: '🦒', nom: 'Guide safari', info: 'Montre les quatre animaux de la savane à un visiteur.' }
   ];
   const faits = () => (P.rp.metiers = P.rp.metiers || {});
   const niveau = id => 1 + Math.floor((faits()[id] || 0) / 3);
@@ -56,6 +59,23 @@ window.NovaMetiers = function (o) {
       const g = o.lieu('garage'), auto = ajouter(o.copie(4)); auto.position.set(a.x + .4, 0, a.z); m.remorque = auto; m.prise = false; m.panne = a;
       m.etapes = [etape(a, 'Rejoins la voiture en panne.', () => { m.prise = true; o.message('Voiture accrochée. Direction le garage.'); }), etape(g, 'Ramène-la au garage (point violet).', () => { })];
       m.fin = () => finir(240 + dist(a, g) * 1.5, 'Dépannage réussi.');
+    } else if (id === 'navette') {
+      const h = o.lieu('hotel'); let p = ici; const pts = []; for (let i = 0; i < 3; i++) pts.push(p = loinDe(p, 80));
+      const gens = pts.map(client);
+      m.etapes = [...pts.map((q, i) => etape(q, 'Va chercher le touriste ' + (i + 1) + ' / 3.', () => { gens[i].visible = false; })), etape(h, 'Ramène tout le monde à l’hôtel.', () => { })];
+      m.fin = () => finir(300 + pts.reduce((s, q) => s + dist(q, h), 0) * .8, 'Les touristes sont arrivés.');
+    } else if (id === 'repas') {
+      const r = o.lieu('resto'), c = loinDe(r, 100), d = loinDe(c, 90);
+      m.plats = 100;
+      m.etapes = [etape(r, 'Prends la commande au restaurant.', () => { m.limite = m.t + Math.round((dist(r, c) + dist(c, d)) * 1.45 / 10 + 12); o.message('Plats chargés. Livre-les sans les renverser !'); }),
+        etape(c, 'Livre le premier client.', () => { o.message('Premier client servi.'); }), etape(d, 'Livre le second client.', () => { })];
+      m.fin = () => finir((260 + dist(r, c) + dist(c, d)) * (.5 + .5 * m.plats / 100), 'Clients servis, plats intacts à ' + Math.round(m.plats) + ' %.');
+    } else if (id === 'guide') {
+      const depart = o.lieu('safari'), invite = client(a);
+      invite.position.set(depart.x + 6, .1, depart.z);
+      m.etapes = [etape(depart, 'Prends le visiteur à l’entrée du safari.', () => { invite.visible = false; o.message('En route pour la savane. Roule sur les pistes.'); }),
+        ...o.vues.map((q, i) => etape(q, 'Montre-lui ' + { girafe: 'la girafe', 'éléphant': 'l’éléphant', 'zèbre': 'le zèbre', lion: 'le lion' }[q.espece] + ' (' + (i + 1) + ' / 4).', () => { o.message('Le visiteur prend une photo !'); }))];
+      m.fin = () => finir(600, 'Safari réussi, visiteur ravi.');
     } else if (id === 'eboueur') {
       let p = ici; const pts = []; for (let i = 0; i < 6; i++) pts.push(p = loinDe(p, 40));
       const bacs = pts.map(poubelle);
@@ -90,7 +110,11 @@ window.NovaMetiers = function (o) {
     { nom: 'Les curieux', qui: 'Awa, cheffe du garage', gain: 800, etapes: () => [{ type: 'semer', duree: 8, texte: 'Deux voitures te suivent : sème-les.' }, aller(L('garage'), 'Rentre au garage.', 'Awa : « Bien joué, personne ne t’a vu. »')] },
     { nom: 'Plein gaz', qui: 'Modou, commerçant', gain: 600, etapes: () => [{ type: 'vitesse', v: 130, texte: 'Atteins 130 km/h sur l’autoroute.' }] },
     { nom: 'Le voleur de voitures', qui: 'Inspectrice Diallo', gain: 1200, etapes: () => [{ type: 'attraper', texte: 'Rattrape la voiture rouge et colle-la 4 secondes.' }] },
-    { nom: 'Commandant de bord', qui: 'Capitaine Fatou', gain: 2000, etapes: () => [air('avion', 150, 35, 335, 'Prends l’avion orange et décolle vers l’anneau.'), air('avion', 0, 75, -150, 'Traverse toute la ville.'), air('avion', -190, 45, 250, 'Dernier anneau avant l’approche.'), poser('avion', { x: 0, z: 385 }, 'Atterris sur la piste et arrête-toi.')] }
+    { nom: 'Commandant de bord', qui: 'Capitaine Fatou', gain: 2000, etapes: () => [air('avion', 150, 35, 335, 'Prends l’avion orange et décolle vers l’anneau.'), air('avion', 0, 75, -150, 'Traverse toute la ville.'), air('avion', -190, 45, 250, 'Dernier anneau avant l’approche.'), poser('avion', { x: 0, z: 385 }, 'Atterris sur la piste et arrête-toi.')] },
+    { nom: 'Les touristes', qui: 'Mme Sarr, directrice de l’hôtel', gain: 900, etapes: () => [aller(L('hotel'), 'Passe à l’hôtel Nova.', 'Mme Sarr : « Mes clients veulent voir la savane. »'), aller(L('safari'), 'Conduis-les au Safari Savane, à l’est.', 'Les touristes : « Des girafes ! »'), aller(L('hotel'), 'Ramène-les à l’hôtel.')] },
+    { nom: 'Coucher de soleil', qui: 'Awa, cheffe du garage', gain: 700, etapes: () => [aller(L('plage'), 'Rejoins la plage, à l’ouest.', 'Awa : « La mer est belle. Maintenant, le phare ! »'), aller({ x: -30, z: -126 }, 'Va voir le phare, au sud.')] },
+    { nom: 'Le dîner du ministre', qui: 'Chef Ndiaye', gain: 1100, delai: [1, 55], etapes: () => [aller(L('resto'), 'Prends le dîner au restaurant Téranga.', 'Chef Ndiaye : « 55 secondes avant qu’il refroidisse ! »'), aller({ x: 60, z: 180 }, 'Livre la villa, au nord.')] },
+    { nom: 'Le grand tour', qui: 'Capitaine Fatou', gain: 2500, etapes: () => [air('heli', 150, 30, 30, 'En hélicoptère, survole la savane (anneau jaune).'), air('heli', -150, 30, 30, 'Traverse la ville jusqu’à la mer.'), poser('heli', H(), 'Reviens te poser sur le H.')] }
   ];
   const faites = () => P.rp.histoire || 0;
   function voitureIA(couleur) { const g = ajouter(o.copie(couleur)); const n = { i: Math.max(-2, Math.min(2, Math.round(e.x / PAS))), k: Math.max(-2, Math.min(2, Math.round(e.z / PAS))) }; return { g, de: n, vers: voisin(n, n), u: .6, x: n.i * PAS, z: n.k * PAS }; }
@@ -113,7 +137,7 @@ window.NovaMetiers = function (o) {
   function suivante() {
     const q = m.etapes[m.i]; o.sons.portiere(); m.i++;
     if (m.i < m.etapes.length) { preparerEtape(); o.message((q.dit ? q.dit + ' ' : '') + m.etapes[m.i].texte, 6); return; }
-    const R = RECIT[m.n], nouveau = m.n === faites(), gain = nouveau ? R.gain : Math.round(R.gain * .3);
+    const R = RECIT[m.n], nouveau = m.n === faites(); let gain = nouveau ? R.gain : Math.round(R.gain * .3);
     if (nouveau) P.rp.histoire = m.n + 1; gain = vipGain(gain); P.credits += gain; o.compter('metiers'); nettoyer(); m = null;
     o.message((q.dit ? q.dit + ' ' : '') + 'Mission réussie ! +' + gain + ' crédits.', 7); o.sons.applaudir(2); o.sauver();
   }
@@ -178,12 +202,12 @@ window.NovaMetiers = function (o) {
     }
   }
   const jauneM = new T.MeshBasicMaterial({ color: 0xffb020 }), noirM = new T.MeshBasicMaterial({ color: 0x3a2c10 });
-  function choc(force) { if (m && m.id === 'taxi' && m.i === 1) m.confort = Math.max(0, m.confort - force * 2); }
+  function choc(force) { if (m && m.id === 'taxi' && m.i === 1) m.confort = Math.max(0, m.confort - force * 2); if (m && m.id === 'repas' && m.i > 0) m.plats = Math.max(0, m.plats - force * 2); }
   function texte() {
     if (!m) return '';
     if (m.id === 'histoire') { const q = m.etapes[m.i]; return m.nom + '<br>Étape ' + (m.i + 1) + ' / ' + m.etapes.length + (m.limite ? '<br>Reste ' + Math.ceil(m.limite - m.t) + ' s' : '') + (q.duree ? '<br>' + Math.round(Math.min(1, m.pres / q.duree) * 100) + ' %' : ''); }
     const reste = m.limite ? '<br>Reste ' + Math.ceil(m.limite - m.t) + ' s' : '';
-    return m.nom + reste + (m.id === 'taxi' && m.i === 1 ? '<br>Confort ' + Math.round(m.confort) + ' %' : '') + (m.fuyard ? '<br>Arrestation ' + Math.round(m.pres / 4 * 100) + ' %' : '<br>Étape ' + (m.i + 1) + ' / ' + m.etapes.length);
+    return m.nom + reste + (m.id === 'taxi' && m.i === 1 ? '<br>Confort ' + Math.round(m.confort) + ' %' : '') + (m.id === 'repas' && m.i > 0 ? '<br>Plats ' + Math.round(m.plats) + ' %' : '') + (m.fuyard ? '<br>Arrestation ' + Math.round(m.pres / 4 * 100) + ' %' : '<br>Étape ' + (m.i + 1) + ' / ' + m.etapes.length);
   }
   const cible = () => !m ? null : m.fuyard || (m.cible_ && ['suivre', 'attraper'].includes((m.etapes[m.i] || {}).type) ? m.cible_ : m.etapes[m.i] && m.etapes[m.i].x !== undefined ? m.etapes[m.i] : null);
   function fermer() { $('metiers').hidden = true; }

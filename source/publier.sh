@@ -6,7 +6,7 @@ s=open('/home/claude/course.html').read().replace('<button data-p="multi">En lig
 head=open('/tmp/apk/assets/index.html').read().split('<title>')[0]
 open('/tmp/apk/assets/index.html','w').write(head+s+'\n</body></html>\n')
 PY
-F="carrosserie.js boutique.js reseau.js conduite.js realisme.js metiers.js vehicules.js aero.js rp.js defi.js"
+F="carrosserie.js boutique.js reseau.js conduite.js realisme.js metiers.js vehicules.js aero.js monde.js rp.js defi.js"
 cp $F /tmp/apk/assets/
 mkdir -p $D/jeu
 (cd /tmp/apk/assets && cp index.html three.min.js $F $D/jeu/)

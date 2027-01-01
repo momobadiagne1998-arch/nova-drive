@@ -2,7 +2,7 @@
    Reçoit les outils du jeu principal dans "j". */
 window.NovaRP = function (j) {
   const T = THREE, $ = j.$, P = j.P, TAU = Math.PI * 2;
-  P.rp = Object.assign({ essence: 100, x: 34, z: 0, cap: 0, missions: 0, degats: 0 }, P.rp);
+  P.rp = Object.assign({ essence: 100, x: 34, z: 0, cap: Math.PI / 2, missions: 0, degats: 0 }, P.rp);
   const PAS = 60, N = 3, BORD = N * PAS, ROUTE = 7;        // rues à x ou z = -180, -120 … 180
   const S = new T.Scene(), C = new T.PerspectiveCamera(65, 1, .3, 1300);
   S.background = new T.Color(); S.fog = new T.Fog(0, 90, 330);
@@ -176,8 +176,9 @@ window.NovaRP = function (j) {
     }
     solide(x, z, .8, .8);
   }
+  const lampes = [];
   const mobilier = mat(0x2b303b), lampe = plat(0x777777), bois = mat(0x9a6b3f);
-  function lampadaire(x, z) { bloc(.18, 5.6, .18, mobilier, x, 2.8, z, true); bloc(.9, .14, .3, mobilier, x, 5.6, z); bloc(.6, .16, .26, lampe, x, 5.48, z); solide(x, z, .3, .3); }
+  function lampadaire(x, z) { bloc(.18, 5.6, .18, mobilier, x, 2.8, z, true); bloc(.9, .14, .3, mobilier, x, 5.6, z); bloc(.6, .16, .26, lampe, x, 5.48, z); solide(x, z, .3, .3); lampes.push([x, z]); }
   function banc(x, z) { bloc(2.2, .14, .6, bois, x, .65, z, true); bloc(2.2, .6, .12, bois, x, 1.05, z - .3); for (const d of [-.9, .9]) bloc(.14, .6, .5, mobilier, x + d, .35, z); }
 
   // lieux : [case i, case j] ; la case couvre [i*PAS, (i+1)*PAS]
@@ -190,13 +191,22 @@ window.NovaRP = function (j) {
     { id: 'meet', nom: 'Rassemblement', i: 0, j: 1, couleur: '#d6249f' },
     { id: 'rue', nom: 'Course de rue', i: -1, j: 1, couleur: '#ff6a00' },
     { id: 'hopital', nom: 'Hôpital', i: 1, j: 1, couleur: '#d4343f' },
-    { id: 'police', nom: 'Commissariat', i: 1, j: -1, couleur: '#1d3f8f' }
+    { id: 'police', nom: 'Commissariat', i: 1, j: -1, couleur: '#1d3f8f' },
+    { id: 'hotel', nom: 'Hôtel Nova', i: -2, j: 0, couleur: '#7a2f9e' },
+    { id: 'resto', nom: 'Restaurant Téranga', i: -2, j: -1, couleur: '#b8451f' },
+    { id: 'immo', nom: 'Agence immobilière', i: 0, j: -2, couleur: '#0f7f8f' },
+    { id: 'safari', nom: 'Safari Savane', i: 2, j: 0, couleur: '#8a6a12', zone: true },
+    { id: 'plage', nom: 'Plage de Nova', i: -3, j: 0, couleur: '#0a7fb0', zone: true }
   ];
   LIEUX.forEach(q => { q.cx = q.i * PAS + PAS / 2; q.cz = q.j * PAS + PAS / 2; q.x = q.cx; q.z = q.j * PAS + 13; });
 
   let h = 0;
   for (let i = -N; i < N; i++) for (let k = -N; k < N; k++) {
     const cx = i * PAS + 30, cz = k * PAS + 30, lieu = LIEUX.find(q => q.i === i && q.j === k);
+    if (i === -3 || i === 2 || k === -3 || k === 2) {        // savane, plage et nouveaux quartiers : voir monde.js
+      if (lieu) { enseigne(lieu.nom.toUpperCase(), lieu.couleur, cx, 6, cz - 21, Math.PI); for (const d of [-7.4, 7.4]) { bloc(.35, 6, .35, mobilier, cx + d, 3, cz - 21); solide(cx + d, cz - 21, .5, .5); } }
+      continue;
+    }
     bloc(PAS - ROUTE * 2, .14, PAS - ROUTE * 2, bordure, cx, .02, cz); bloc(PAS - ROUTE * 2 - .7, .16, PAS - ROUTE * 2 - .7, dalles, cx, .025, cz);
     for (const d of [-14, 14]) { lampadaire(cx + d, cz - 22); lampadaire(cx + d, cz + 22); }
     arbre(cx - 21, cz - 8); arbre(cx - 21, cz + 10); arbre(cx + 21, cz - 8); arbre(cx + 21, cz + 10);
@@ -213,7 +223,7 @@ window.NovaRP = function (j) {
         immeuble(cx, cz + 14, 20, 5, 9, 3);
       } else if (lieu.id === 'meet') {
         for (let x = -18; x <= 18; x += 6) boite(.2, .02, 9, plat(0xffffff), cx + x, .13, cz + 8);
-      } else immeuble(cx, cz + 14, 30, lieu.id === 'maison' ? 22 : 9, 12, lieu.id.length);
+      } else immeuble(cx, cz + 14, 30, lieu.id === 'hotel' ? 32 : lieu.id === 'maison' ? 22 : 9, 12, lieu.id === 'hotel' ? 6 : lieu.id.length);
       if (lieu.id === 'hopital') { boite(1.2, 4, .4, plat(0xe0242f), cx, 12.5, cz + 7.6); boite(4, 1.2, .42, plat(0xe0242f), cx, 12.5, cz + 7.6); }
     } else if (rural) {
       bloc(PAS - 20, .18, PAS - 20, herbe, cx, .04, cz); banc(cx, cz - 20); banc(cx, cz + 20);
@@ -231,7 +241,8 @@ window.NovaRP = function (j) {
     for (const x of RACCORDS) { bloc(ROUTE * 2, .045, 46, asphalte, x, .005, s * 203); bloc(46, .045, ROUTE * 2, asphalte, s * 203, .007, x); }
     // glissières : continue à l'extérieur, ouverte aux échangeurs côté ville
     if (s < 0) { bloc(490, .9, .4, glissiere, 0, .6, -245); solide(0, -245, 490, .6); }
-    else for (const c of [-1, 1]) { bloc(234, .9, .4, glissiere, c * 128, .6, 245); solide(c * 128, 245, 234, .6); }   // ouverture vers l'aéroport bloc(.4, .9, 490, glissiere, s * 245, .6, 0); solide(s * 245, 0, .6, 490);
+    else for (const c of [-1, 1]) { bloc(234, .9, .4, glissiere, c * 128, .6, 245); solide(c * 128, 245, 234, .6); }   // ouverture vers l'aéroport
+    bloc(.4, .9, 490, glissiere, s * 245, .6, 0); solide(s * 245, 0, .6, 490);
     for (const [a, b] of [[-225, -70], [-50, -10], [10, 50], [70, 225]]) {
       const m = (a + b) / 2, l = b - a;
       bloc(l, .8, .35, glissiere, m, .55, s * 225); solide(m, s * 225, l, .5); bloc(.35, .8, l, glissiere, s * 225, .55, m); solide(s * 225, m, .5, l);
@@ -272,6 +283,10 @@ window.NovaRP = function (j) {
   [[9, 16, 'STATION →', 'CONCESSION ←'], [-9, -16, 'GARAGE', 'APPARTEMENT'], [-69, 44, 'COURSE DE RUE →', 'RASSEMBLEMENT'], [69, -16, 'LIVRAISONS', 'AUTOROUTE ↑']].forEach(([x, z, a, b]) => {
     bloc(.2, 3.4, .2, mobilier, x, 1.7, z); panneau([a, b], '#1456b8', x, 4.2, z, Math.PI / 2, 4.6, 1.8); solide(x, z, .3, .3);
   });
+  const blanchis = [herbe, dalles, toit];
+  let blanc_ = false;
+  const blanchir = oui => { if (oui === blanc_) return; blanc_ = oui; blanchis.forEach(m => m.emissive.setHex(oui ? 0x8f97a4 : 0)); };
+  const monde = window.NovaMonde({ T, S, P, mat, plat, pose, bloc, solide, immeuble, enseigne, arbre, image2d, grain, PAS, lampes, blanchir });
   // fusion du décor par matière : beaucoup moins de travail pour le téléphone
   function fusionner() {
     decor.updateMatrixWorld(true);
@@ -344,11 +359,12 @@ window.NovaRP = function (j) {
   addEventListener('pointerup', () => { glisseDoigt = null; });
   function preparer() {
     if (idAuto !== P.voiture) { if (auto) S.remove(auto.g); auto = j.voiture(0x1f5fe0, P.voiture); S.add(auto.g); idAuto = P.voiture; }
-    auto.g.add(phare, phare.target, ...clignos); phare.userData.fixe = phare.target.userData.fixe = true; j.habiller(auto); j.abimer(auto, P.rp.degats); allumer(); soleil.castShadow = P.qualite !== 0;
+    auto.g.add(phare, phare.target, ...clignos); phare.userData.fixe = phare.target.userData.fixe = true; j.habiller(auto); j.abimer(auto, P.rp.degats); phare.color.setHex(j.lumiere()); allumer(); soleil.castShadow = P.qualite !== 0;
   }
   const modeles = [[0xd8342c, 1], [0xf2b705, 2], [0xe9ecf2, 6], [0x23a455, 3], [0x1c1e24, 8], [0x8a8f99, 7], [0x2456b8, 5]].map(([c, m]) => j.voiture(c, m));
   modeles.forEach(v => S.remove(v.g));
-  const copie = i => { const g = window.NovaReal.allege(modeles[i % modeles.length].g); S.add(g); return g; };
+  const garees = [];
+  const copie = i => { const g = window.NovaReal.allege(modeles[i % modeles.length].g); S.add(g); garees.push(g); return g; };
   [[-12, 0], [0, 1], [12, 3]].forEach(([x, m]) => { const g = copie(m); g.position.set(meet.cx + x, 0, meet.cz + 8); g.rotation.y = Math.PI; solide(meet.cx + x, meet.cz + 8, 2.4, 4.6); });
   const conc = LIEUX[1];
   [[-13, 2], [13, 3]].forEach(([x, m]) => { const g = copie(m); g.position.set(conc.cx + x, .1, conc.cz - 8); g.rotation.y = .6; solide(conc.cx + x, conc.cz - 8, 3.4, 3.4); });
@@ -373,6 +389,7 @@ window.NovaRP = function (j) {
   const TOTAL = CUMUL[CUMUL.length - 1], rivaux = [0, 1, 2].map(n => ({ g: copie(n), x: 0, z: 0, s: 0, v: 0 }));
   rivaux.forEach(c => c.g.visible = false);
   let course = null;
+  let circulants = new Set();
   function poserRival(c) {
     let i = 1; while (i < PARCOURS.length - 1 && c.s > CUMUL[i]) i++;
     const a = PARCOURS[i - 1], b = PARCOURS[i], l = CUMUL[i] - CUMUL[i - 1], dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, u = c.s - CUMUL[i - 1];
@@ -383,7 +400,7 @@ window.NovaRP = function (j) {
     if (e.vol) debarquer(); preparer(); metiers.arreter(); balise.visible = false; e.aPied = false; auPoint(6, 3, Math.PI / 2);
     course = { t: -3, k: 1, finis: 0 };
     rivaux.forEach((c, n) => { c.s = [6, 14, 14][n]; c.voie = [-3, 3, -3][n]; c.v = 0; c.base = [19, 21, 23][n]; c.fini = false; c.g.visible = true; poserRival(c); });
-    trafic.forEach(c => c.g.visible = false); balise.material.color.set(0xff6a00);
+    circulants = new Set(trafic.map(c => c.g)); trafic.forEach(c => c.g.visible = false); balise.material.color.set(0xff6a00);
   }
   function finCourse() {
     course = null; rivaux.forEach(c => c.g.visible = false); trafic.forEach(c => c.g.visible = true); balise.visible = false; balise.material.color.set(0x20d6ff);
@@ -408,7 +425,7 @@ window.NovaRP = function (j) {
     if (Math.hypot(e.x - p[0], e.z - p[1]) < 10) {
       j.sons.portiere(); course.k++;
       if (course.k === PARCOURS.length) {
-        const place = 1 + course.finis; j.compter('courses'); if (place === 1) j.compter('victoires'); const gain = [600, 350, 200, 80][place - 1], temps = course.t;
+        const place = 1 + course.finis; j.compter('courses'); if (place === 1) j.compter('victoires'); let gain = [600, 350, 200, 80][place - 1]; const temps = course.t;
         const record = !P.rp.record || temps < P.rp.record; if (record) P.rp.record = +temps.toFixed(1);
         gain = vipGain(gain); P.credits += gain; finCourse(); j.sons.applaudir(2.5);
         message((place === 1 ? 'Victoire' : place + 'e place') + ' en ' + temps.toFixed(1) + ' s : +' + gain + ' crédits' + (record ? ' · record !' : ''));
@@ -423,6 +440,7 @@ window.NovaRP = function (j) {
     const [dx, dz] = DIRS[d];
     return { g: copie(n), d, x: dx ? le : rue - 3.4 * dz, z: dz ? le : rue + 3.4 * dx, v: 0, dernier: '' };
   });
+  const lointaines = garees.filter(g => !rivaux.some(r => r.g === g));   // stationnées, autoroute et circulation
   // feux : poteau, potence et boîtier à trois lampes ; les lampes sont dessinées en groupe
   const feux = (() => {
     const M4 = (x, y, z, sx, sy, sz, ry) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry || 0, 0)), new T.Vector3(sx, sy, sz));
@@ -463,7 +481,7 @@ window.NovaRP = function (j) {
   function debarquer() { const a = e.vol; e.vol = null; $('jeu').removeAttribute('data-vol'); if (a) { e.aPied = true; const av = a.k === 'avion' ? 3.6 : 0; const [x, z] = collisions(a.x + Math.cos(a.cap) * 3.4 + Math.sin(a.cap) * av, a.z - Math.sin(a.cap) * 3.4 + Math.cos(a.cap) * av, .5); e.px = x; e.pz = z; e.pcap = a.cap; } }
   const metiers = window.NovaMetiers({ aero, $, P, S, e, message, sons: j.sons, compter: j.compter, sauver: () => sauver(), copie: i => copie(i), auto: () => auto,
     lieu: id => LIEUX.find(q => q.id === id), fumee: p => fx.fumee(p),
-    balise: (p, c) => { balise.visible = !!p; if (p) { balise.position.set(p.x, 7, p.z); balise.material.color.set(c || 0x20d6ff); } } });
+    vues: monde.vues, balise: (p, c) => { balise.visible = !!p; if (p) { balise.position.set(p.x, 7, p.z); balise.material.color.set(c || 0x20d6ff); } } });
   const pluieG = new T.BufferGeometry(), gouttes = new Float32Array(1800);
   for (let i = 0; i < 600; i++) { gouttes[i * 3] = Math.random() * 60 - 30; gouttes[i * 3 + 1] = Math.random() * 20; gouttes[i * 3 + 2] = Math.random() * 60 - 30; }
   pluieG.setAttribute('position', new T.BufferAttribute(gouttes, 3));
@@ -560,24 +578,28 @@ window.NovaRP = function (j) {
   let prochaineMeteo = 90;
   function ambiance(dt) {
     prochaineMeteo -= dt;
-    if (prochaineMeteo <= 0) { prochaineMeteo = 80 + Math.random() * 100; const avant = e.pluie; e.pluie = Math.random() < .3; if (avant !== e.pluie) message(e.pluie ? 'Il commence à pleuvoir : la route glisse.' : 'La pluie s\u2019arrête.'); }
+    if (prochaineMeteo <= 0) { prochaineMeteo = 80 + Math.random() * 100; const avant = e.neige ? 'n' : e.pluie ? 'p' : '', tirage = Math.random(); e.pluie = tirage < .25; e.neige = tirage >= .25 && tirage < .37; const apres = e.neige ? 'n' : e.pluie ? 'p' : '';
+      if (avant !== apres) message(apres === 'n' ? 'Il neige sur Nova City ! La route glisse beaucoup.' : apres === 'p' ? 'Il commence à pleuvoir : la route glisse.' : 'Le ciel se dégage.'); }
     e.heure = (e.heure + dt / 20) % 24;                      // une heure de jeu = 20 secondes
     const jour = Math.max(0, Math.min(1, Math.sin((e.heure - 6) / 24 * TAU) * 2 + .5));
     const soir = Math.max(0, 1 - Math.abs(e.heure - 18.5) / 1.8);
-    S.background.setRGB(.03, .05, .12).lerp(new T.Color(e.pluie ? 0x8b929e : 0xcfe6fb), jour).lerp(new T.Color(0xffa066), soir * .7);
-    S.fog.color.copy(S.background); S.fog.near = 110; S.fog.far = e.pluie ? 260 : 450;
-    ciel.haut.value.setRGB(.005, .012, .05).lerp(new T.Color(e.pluie ? 0x5b6472 : 0x3c86dc), jour).lerp(new T.Color(0x4a3f8f), soir * .6);
+    S.background.setRGB(.03, .05, .12).lerp(new T.Color(e.neige ? 0xd8dde6 : e.pluie ? 0x8b929e : 0xcfe6fb), jour).lerp(new T.Color(0xffa066), soir * .7);
+    S.fog.color.copy(S.background); S.fog.near = e.neige ? 60 : 110; S.fog.far = e.neige ? 230 : e.pluie ? 260 : 450;
+    ciel.haut.value.setRGB(.005, .012, .05).lerp(new T.Color(e.neige ? 0x9aa6b8 : e.pluie ? 0x5b6472 : 0x3c86dc), jour).lerp(new T.Color(0x4a3f8f), soir * .6);
     nuage.opacity = .12 + jour * .75; lampe.color.setRGB(.45, .45, .45).lerp(new T.Color(0xfff0b0), 1 - jour);
     soleil.intensity = .1 + jour * (e.pluie ? .3 : .7); hemi.intensity = .28 + jour * .5;
     facades.forEach(m => m.emissiveIntensity = (1 - jour) * .9);
-    pluie.visible = e.pluie;
+    pluie.visible = e.pluie && !e.neige;
+    monde.meteo(jour, !!e.neige, dome.position.x, dome.position.z, dt);
   }
 
   const lieuProche = (x, z) => LIEUX.find(q => Math.hypot(x - q.x, z - q.z) < 13);
-  const ACTIONS = { station: 'Faire le plein', concession: 'Voir les voitures', garage: 'Entrer au garage', maison: 'Dormir', travail: 'Choisir un métier', hopital: 'Devenir ambulancier', police: 'Prendre le service', meet: 'Saluer la foule', rue: 'Lancer la course de rue' };
+  const ACTIONS = { station: 'Faire le plein', concession: 'Voir les voitures', garage: 'Entrer au garage', maison: 'Dormir', travail: 'Choisir un métier', hopital: 'Devenir ambulancier', police: 'Prendre le service', meet: 'Saluer la foule', hotel: 'Navette de l’hôtel', resto: 'Livrer des repas', immo: 'Voir les logements', safari: 'Guider un safari', plage: 'Prendre une photo', rue: 'Lancer la course de rue' };
 
   function action() {
     if (e.appareil) { if (Math.abs(e.v) > 2) return message('Arrête la voiture d\u2019abord.'); return embarquer(e.appareil); }
+    if (!e.proche && e.bete) return photographier(e.bete);
+    if (!e.proche && e.logis) { if (Math.abs(e.v) > 3) return message('Arrête la voiture d\u2019abord.'); return seReposer(); }
     const q = e.proche; if (!q) return;
     if (q.id === 'station') {
       if (e.aPied) return message('Monte dans ta voiture et approche des pompes.');
@@ -591,13 +613,56 @@ window.NovaRP = function (j) {
     } else if (q.id === 'concession') { quitter(); j.ouvrir('boutique'); return; }
     else if (q.id === 'garage') { quitter(); j.ouvrir('garage'); return; }
     else if (q.id === 'rue') { if (e.aPied) return message('Monte dans ta voiture pour courir.'); return courseRue(); }
-    else if (q.id === 'maison') { e.heure = e.heure > 5 && e.heure < 17 ? 21 : 8; e.pluie = !e.pluie && Math.random() < .35; message(e.heure === 8 ? 'Bonjour ! Partie sauvegardée.' : 'La nuit tombe. Partie sauvegardée.'); }
+    else if (q.id === 'maison') { e.heure = e.heure > 5 && e.heure < 17 ? 21 : 8; e.pluie = !e.pluie && Math.random() < .35; e.neige = false; message(e.heure === 8 ? 'Bonjour ! Partie sauvegardée.' : 'La nuit tombe. Partie sauvegardée.'); }
     else if (q.id === 'travail') { metiers.menu(); }
     else if (q.id === 'hopital') metiers.demarrer('ambulance');
     else if (q.id === 'police') metiers.demarrer('police');
+    else if (q.id === 'hotel') metiers.demarrer('navette');
+    else if (q.id === 'resto') metiers.demarrer('repas');
+    else if (q.id === 'safari') metiers.demarrer('guide');
+    else if (q.id === 'plage') $('photo').click();
+    else if (q.id === 'immo') agence();
     else { j.sons.klaxon(); j.sons.applaudir(2.5); message('Le public t\u2019acclame !'); }
     sauver();
   }
+  // ---------- logements : achetés avec les pièces du jeu, un loyer par jour ----------
+  const BIENS = [
+    { nom: 'Studio du Marché', prix: 3000, loyer: 150, x: 38, z: -192 },
+    { nom: 'Villa des Almadies', prix: 9000, loyer: 500, x: 60, z: 192 },
+    { nom: 'Suite de la Plage', prix: 18000, loyer: 1100, x: -147, z: 44 }
+  ];
+  P.rp.biens = P.rp.biens || {};
+  const marqueG = new T.ConeGeometry(1.1, 2, 4).rotateX(Math.PI), marqueM = new T.MeshBasicMaterial({ color: 0x35e08a });
+  const marques = BIENS.map((b, i) => { const q = new T.Mesh(marqueG, marqueM); q.position.set(b.x, 5, b.z); q.visible = i in P.rp.biens; S.add(q); return q; });
+  const chezToi = (x, z) => BIENS.find((b, i) => i in P.rp.biens && Math.hypot(b.x - x, b.z - z) < 10);
+  const aujourdhui = () => new Date().toDateString();
+  function agence() {
+    const l = $('listeMetiers'); l.textContent = '';
+    BIENS.forEach((b, i) => {
+      const a = i in P.rp.biens, pret = a && P.rp.biens[i] !== aujourdhui(), c = document.createElement('button'); c.className = 'carte';
+      c.style.background = a ? 'linear-gradient(#1d6b4a,#12331f)' : 'linear-gradient(#1c6b7a,#122b36)';
+      c.innerHTML = '<b style="font-size:28px">' + ['🏢', '🏡', '🌴'][i] + '</b><b>' + b.nom + '</b><small>Loyer : ' + b.loyer + ' crédits par jour. Repos : réparation et plein gratuits.</small><small style="color:#ffd34d">' + (!a ? 'Acheter · ' + b.prix + ' cr' : pret ? 'Toucher le loyer' : 'À toi · loyer déjà touché') + '</small>';
+      c.onclick = () => {
+        if (!a) { if (P.credits < b.prix) return message('Il te manque ' + (b.prix - P.credits) + ' crédits.'); P.credits -= b.prix; P.rp.biens[i] = aujourdhui(); marques[i].visible = true; j.sons.applaudir(2); message(b.nom + ' est à toi ! Repère la flèche verte. Premier loyer demain.'); }
+        else if (pret) { const g = window.vipGain(b.loyer); P.credits += g; P.rp.biens[i] = aujourdhui(); message('Loyer reçu : +' + g + ' crédits.'); }
+        else return message('Reviens demain pour le prochain loyer.');
+        sauver(); agence();
+      };
+      l.append(c);
+    });
+    $('metiers').querySelector('h1').textContent = 'AGENCE IMMOBILIÈRE · ' + P.credits + ' cr'; $('metiers').hidden = false;
+  }
+  function seReposer() {
+    P.rp.degats = 0; P.rp.essence = 100; j.abimer(auto, 0); e.heure = e.heure > 5 && e.heure < 17 ? 21 : 8; e.pluie = e.neige = false; j.sons.portiere(); message('Bien reposé chez toi. Voiture réparée, plein fait.'); sauver();
+  }
+  const ARTICLE = { girafe: 'la girafe', 'éléphant': 'l’éléphant', 'zèbre': 'le zèbre', lion: 'le lion' };
+  function album() { if (!P.rp.album || P.rp.album.date !== aujourdhui()) P.rp.album = { date: aujourdhui(), vus: [] }; return P.rp.album; }
+  function photographier(a) {
+    const A = album(); if (A.vus.includes(a.espece)) return;
+    A.vus.push(a.espece); const tout = A.vus.length === monde.especes.length, g = window.vipGain(80 + (tout ? 300 : 0)); P.credits += g; j.compter('photos');
+    flash(); message('Photo de ' + ARTICLE[a.espece] + ' : +' + g + ' crédits (' + A.vus.length + ' / 4' + (tout ? ', album du jour complet !' : '') + ')'); sauver();
+  }
+  function flash() { const f = document.createElement('div'); f.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:.85;pointer-events:none;transition:opacity .45s;z-index:9'; $('jeu').appendChild(f); setTimeout(() => f.style.opacity = 0, 30); setTimeout(() => f.remove(), 550); }
   function descendre() {
     if (e.vol) { if (e.vol.y > .3 || Math.abs(e.vol.v) > 3) return message('Pose-toi et arrête-toi avant de sortir.'); j.sons.portiere(); return debarquer(); }
     if (!e.aPied) {
@@ -622,6 +687,8 @@ window.NovaRP = function (j) {
     g2.strokeStyle = '#596075'; g2.lineWidth = 2; g2.beginPath();
     for (let i = -N; i <= N; i++) { g2.moveTo(X(i * PAS), Y(BORD)); g2.lineTo(X(i * PAS), Y(-BORD)); g2.moveTo(X(BORD), Y(i * PAS)); g2.lineTo(X(-BORD), Y(i * PAS)); }
     g2.stroke();
+    g2.fillStyle = '#b8964f'; g2.fillRect(X(174), Y(174), 48 * k, 348 * k); g2.fillStyle = '#1f8fc0'; g2.fillRect(X(-126), Y(174), 48 * k, 348 * k);
+    monde.pieces.forEach(q => { if (q.visible) { g2.fillStyle = '#ffd23f'; g2.fillRect(X(q.position.x) - 1.5, Y(q.position.z) - 1.5, 3, 3); } });
     g2.strokeStyle = '#8fa0c8'; g2.lineWidth = 4; g2.strokeRect(X(PERIPH), Y(PERIPH), PERIPH * 2 * k, PERIPH * 2 * k);
     if (course) { const c = PARCOURS[course.k]; g2.fillStyle = '#ff6a00'; g2.beginPath(); g2.arc(X(c[0]), Y(c[1]), 6, 0, 7); g2.fill(); rivaux.forEach(o => { if (!o.fini) { g2.fillStyle = '#fff'; g2.fillRect(X(o.x) - 2, Y(o.z) - 2, 4, 4); } }); }
     g2.fillStyle = '#7d8598'; g2.fillRect(X(230), Y(402), 460 * k, 34 * k); g2.fillStyle = '#fff'; g2.font = 'bold 11px system-ui'; g2.textAlign = 'center'; g2.fillText('✈ AÉROPORT', 75, Y(320));
@@ -644,7 +711,7 @@ window.NovaRP = function (j) {
     let glisse = 0;
     if (e.vol) aero.piloter(e.vol, dt, cmd, e.braq);
     else if (!e.aPied) {
-      const regl = j.reglages(0, e.pluie ? .75 : 1, P.rp.degats);
+      const regl = j.reglages(0, e.neige ? .6 : e.pluie ? .75 : 1, P.rp.degats);
       if (!course) { regl.vmax = P.rp.essence > 0 ? regl.vmax * .85 : 6; regl.acc *= .75; }
       const etat = { x: e.x, z: e.z, h: e.cap, vx: e.vx, vz: e.vz, r: e.r };
       const res = window.NovaConduite(etat, { gaz: cmd.gaz, frein: cmd.frein, main: cmd.main, volant: e.braq }, regl, dt);
@@ -679,7 +746,7 @@ window.NovaRP = function (j) {
       e.px = x; e.pz = z; e.pas += Math.abs(va) * dt * 2.2; marcher(heros, e.pas, va ? .7 : 0);
     }
     const V_ = e.vol, x = V_ ? V_.x : e.aPied ? e.px : e.x, z = V_ ? V_.z : e.aPied ? e.pz : e.z, cap = V_ ? V_.cap : e.aPied ? e.pcap : e.cap;
-    if (auto.pilote) { auto.pilote.visible = !e.aPied && !V_; auto.g.rotation.z = V_ || e.aPied ? 0 : e.braq * Math.min(1, Math.abs(e.v) / 18) * .5; } else auto.g.rotation.z = 0;
+    if (auto.pilote) { auto.pilote.visible = !e.aPied && !V_; auto.g.rotation.z = V_ || e.aPied ? 0 : e.braq * Math.min(1, Math.abs(e.v) / 18) * .5; } else window.NovaCaisse(auto.g, V_ || e.aPied ? 0 : e.v, V_ || e.aPied ? 0 : e.r, dt);
     auto.g.position.set(e.x, 0, e.z); auto.g.rotation.y = e.cap; auto.g.visible = e.aPied || !!V_ || P.vue % 4 !== 2;
     auto.roues.forEach((w, i) => { if (i < 2) w.p.rotation.y = -e.braq * .45; w.r.rotation.x += e.v * dt / .47; });
     habillerHeros(); heros.visible = e.aPied; heros.position.set(e.px, .1, e.pz); heros.rotation.y = e.pcap;
@@ -692,6 +759,11 @@ window.NovaRP = function (j) {
     for (const q of pietons) q.g.visible = Math.hypot(q.g.position.x - jx, q.g.position.z - jz) < loin;
     fans.forEach(f => { f.visible = Math.hypot(f.position.x - jx, f.position.z - jz) < loin; if (f.visible) window.NovaReal.acclamer(f, t); });
     drapeaux.forEach((f, i) => f.rotation.y = Math.sin(t * 3 + i) * .35);
+    // les voitures lointaines ne sont pas dessinées
+    const portee = (P.qualite === 0 ? 100 : 160) + (V_ ? 200 : 0);
+    for (const g of lointaines) g.visible = !(course && circulants.has(g)) && Math.hypot(g.position.x - x, g.position.z - z) < portee;
+    const prise = monde.maj(dt, t, x, z, pietons, loin);
+    if (prise) { const tout = prise.n === prise.total, g = window.vipGain(50 + (tout ? 2000 : 0)); P.credits += g; j.compter('pieces'); j.sons.portiere(); message((tout ? 'Toutes les pièces d’or trouvées ! ' : 'Pièce d’or ' + prise.n + ' / ' + prise.total + ' : ') + '+' + g + ' crédits.'); sauver(); }
 
     if (!course) metiers.maj(dt, t);
     $('metier').hidden = !!course; $('histoire').hidden = !!course; $('metier').textContent = metiers.actif() ? 'Arrêter' : 'Métiers';
@@ -716,13 +788,17 @@ window.NovaRP = function (j) {
 
     // interface
     e.proche = V_ ? null : lieuProche(x, z); e.appareil = V_ || course ? null : aero.proche(x, z);
-    const b = $('action'); b.hidden = !(e.proche || e.appareil) || !!course; $('sortir').hidden = !!course; if (e.appareil) b.textContent = 'Piloter l\u2019' + e.appareil.nom; else if (e.proche) b.textContent = ACTIONS[e.proche.id];
+    const libre = !V_ && !course && !e.proche && !e.appareil;
+    e.bete = libre ? monde.animalProche(x, z) : null; if (e.bete && album().vus.includes(e.bete.espece)) e.bete = null;
+    e.logis = libre && !e.bete ? chezToi(x, z) : null;
+    const b = $('action'); b.hidden = !(e.proche || e.appareil || e.bete || e.logis) || !!course; $('sortir').hidden = !!course; if (e.appareil) b.textContent = 'Piloter l\u2019' + e.appareil.nom; else if (e.proche) b.textContent = ACTIONS[e.proche.id]; else if (e.bete) b.textContent = '📷 Photographier ' + ARTICLE[e.bete.espece]; else if (e.logis) b.textContent = '🏠 Se reposer chez toi';
+    marques.forEach(q => q.rotation.y = t * 2);
     if (e.proche && e.proche.id === 'station' && P.rp.degats > 0) b.textContent = 'Réparer (' + Math.ceil(P.rp.degats * 5) + ' cr)';
     $('sortir').textContent = V_ ? 'Sortir' : e.aPied ? 'Monter' : 'Sortir';
     e.duree -= dt;
     const hh = Math.floor(e.heure), mm = Math.floor((e.heure % 1) * 60);
     $('vit').textContent = V_ ? Math.round(Math.abs(V_.v) * 3.6) + ' km/h · ' + Math.round(V_.y) + ' m' : e.aPied ? 'À pied' : Math.round(Math.abs(e.v) * 3.6) + ' km/h';
-    $('chr').innerHTML = P.credits + ' crédits<br>Essence ' + Math.round(P.rp.essence) + ' %<br>' + String(hh).padStart(2, '0') + ' h ' + String(mm).padStart(2, '0') + (e.pluie ? ' · pluie' : '') + (P.rp.degats > 0 ? '<br>Dégâts ' + Math.round(P.rp.degats) + ' %' : '') + (metiers.actif() ? '<br>' + metiers.texte() : '');
+    $('chr').innerHTML = P.credits + ' crédits<br>Essence ' + Math.round(P.rp.essence) + ' %<br>' + String(hh).padStart(2, '0') + ' h ' + String(mm).padStart(2, '0') + (e.neige ? ' · neige' : e.pluie ? ' · pluie' : '') + (P.rp.degats > 0 ? '<br>Dégâts ' + Math.round(P.rp.degats) + ' %' : '') + (metiers.actif() ? '<br>' + metiers.texte() : '');
     if (course) $('chr').innerHTML = 'Course · ' + rang() + 'e / 4<br>Passage ' + course.k + ' / ' + (PARCOURS.length - 1) + '<br>' + Math.max(0, course.t).toFixed(1) + ' s';
     $('annonce').textContent = e.duree > 0 ? e.texte : ''; $('annonce').hidden = e.duree <= 0;
     dessinerCarte();
@@ -761,5 +837,5 @@ window.NovaRP = function (j) {
   }
   function redimensionner(w, h2) { C.aspect = w / h2; C.fov = w < h2 ? 80 : 62; C.updateProjectionMatrix(); }
   const placer = (x, z, cap, v) => { e.x = x; e.z = z; if (cap !== undefined) e.cap = cap; e.v = v || 0; e.vx = Math.sin(e.cap) * e.v; e.vz = Math.cos(e.cap) * e.v; e.r = 0; C.position.set(x - Math.sin(e.cap) * 9, 4, z - Math.cos(e.cap) * 9); };
-  return { placer, metiers, aero, embarquer, etat: e, boucle, courseRue, entrer, quitter, image, redimensionner };
+  return { placer, monde, agence, metiers, aero, embarquer, etat: e, boucle, courseRue, entrer, quitter, image, redimensionner };
 };

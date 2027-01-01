@@ -115,7 +115,9 @@ window.NovaReal = (function () {
   function allege(g) {
     g.updateMatrixWorld(true);
     const inv = new T.Matrix4().copy(g.matrixWorld).invert(), lots = new Map();
-    g.traverse(o => { if (!o.isMesh || !o.visible) return; if (!lots.has(o.material)) lots.set(o.material, []); lots.get(o.material).push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); });
+    // les matières d'aspect identique sont réunies : beaucoup moins d'appels de dessin pour le téléphone
+    const vues = new Map(), pareil = m => { if (m.map || m.emissiveMap) return m; const k = [m.type, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), m.metalness, m.roughness, m.clearcoat, m.opacity, m.transparent, m.side].join(); if (!vues.has(k)) vues.set(k, m); return vues.get(k); };
+    g.traverseVisible(o => { if (!o.isMesh) return; const m = pareil(o.material); if (!lots.has(m)) lots.set(m, []); lots.get(m).push([o.geometry, new T.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); });
     const r = new T.Group();
     for (const [m, liste] of lots) { const o = new T.Mesh(fondre(liste), m); o.castShadow = !m.transparent; r.add(o); }
     r.scale.copy(g.scale); return r;

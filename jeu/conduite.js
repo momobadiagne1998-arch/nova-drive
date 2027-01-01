@@ -32,7 +32,21 @@
     },
     zero() { this.a = this.h = 0; this.doigt = null; }
   };
+  // plusieurs petits pas quand le téléphone ralentit : la voiture reste stable et fluide
   window.NovaConduite = function (c, cmd, p, dt) {
+    const n = Math.max(1, Math.ceil(dt / .017)); let res;
+    for (let i = 0; i < n; i++) res = pas_(c, cmd, p, dt / n);
+    return res;
+  };
+  // la caisse plonge au freinage, se cabre à l'accélération et penche dans les virages
+  window.NovaCaisse = function (g, v, r, dt) {
+    const u = g.userData, acc = borne((v - (u.vAvant || 0)) / Math.max(dt, .001), -35, 35); u.vAvant = v;
+    const k = Math.min(1, 7 * dt);
+    u.tangage = (u.tangage || 0) + (borne(-acc * .0011, -.022, .03) - (u.tangage || 0)) * k;
+    u.roulis = (u.roulis || 0) + (borne(-r * v * .0011, -.04, .04) - (u.roulis || 0)) * k;
+    g.rotation.order = 'YXZ'; g.rotation.x = u.tangage; g.rotation.z = u.roulis;
+  };
+  function pas_(c, cmd, p, dt) {
     let fx = Math.sin(c.h), fz = Math.cos(c.h);
     let v = c.vx * fx + c.vz * fz;
     const a = Math.abs(v);
@@ -60,5 +74,5 @@
     c.vx = fx * v + lx * k; c.vz = fz * v + lz * k;
     c.x += c.vx * dt; c.z += c.vz * dt;
     return { v, glisse: glisse * k };
-  };
+  }
 })();
