@@ -421,12 +421,30 @@ window.NovaRP = function (j) {
     const [dx, dz] = DIRS[d];
     return { g: copie(n), d, x: dx ? le : rue - 3.4 * dz, z: dz ? le : rue + 3.4 * dx, v: 0, dernier: '' };
   });
-  // feux : axe nord-sud (z) puis est-ouest (x)
-  const rougeM = plat(0xff2d2d), vertM = plat(0x2dff6a), orangeM = plat(0xffb020), feuZ = [], feuX = [];
-  for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) for (const [sx, sz, liste] of [[1, 1, feuZ], [-1, -1, feuZ], [1, -1, feuX], [-1, 1, feuX]]) {
-    const x = i * PAS + sx * 8, z = k * PAS + sz * 8;
-    boite(.2, 4, .2, toit, x, 2, z); liste.push(boite(.55, .55, .55, rougeM, x, 4.2, z)); solide(x, z, .3, .3);
-  }
+  // feux : poteau, potence et boîtier à trois lampes ; les lampes sont dessinées en groupe
+  const feux = (() => {
+    const M4 = (x, y, z, sx, sy, sz, ry) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(0, ry || 0, 0)), new T.Vector3(sx, sy, sz));
+    const cube = new T.BoxGeometry(1, 1, 1), fut = new T.CylinderGeometry(1, 1.25, 1, 10), fixes = [], cadres = [], lampes = { z: [[], [], []], x: [[], [], []] };
+    for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) for (const [sx, sz, axe] of [[1, 1, 'z'], [-1, -1, 'z'], [1, -1, 'x'], [-1, 1, 'x']]) {
+      const x = i * PAS + sx * 8, z = k * PAS + sz * 8, ry = axe === 'z' ? 0 : Math.PI / 2, bx = axe === 'z' ? x - sx * 2.6 : x, bz = axe === 'z' ? z : z - sz * 2.6;
+      fixes.push([fut, M4(x, 2.6, z, .11, 5.2, .11)], [cube, M4(x, .18, z, .42, .36, .42)], [cube, M4((x + bx) / 2, 5.12, (z + bz) / 2, axe === 'z' ? 2.7 : .12, .12, axe === 'z' ? .12 : 2.7)]);
+      cadres.push([cube, M4(bx, 4.5, bz, .52, 1.36, .36, ry)]);
+      for (let n = 0; n < 3; n++) for (const face of [-1, 1]) {
+        const y = 4.92 - n * .42, ox = axe === 'x' ? face * .19 : 0, oz = axe === 'z' ? face * .19 : 0;
+        lampes[axe][n].push(M4(bx + ox, y, bz + oz, 1, 1, 1, ry + (face > 0 ? 0 : Math.PI)));
+        fixes.push([cube, M4(bx + ox * 1.35, y + .17, bz + oz * 1.35, .36, .035, .16, ry)]);
+      }
+      solide(x, z, .3, .3);
+    }
+    for (const [liste, couleur] of [[fixes, 0x2a2f36], [cadres, 0x0e1013]]) S.add(new T.Mesh(window.NovaReal.fondre(liste), new T.MeshLambertMaterial({ color: couleur })));
+    const disque = new T.CircleGeometry(.14, 16), teintes = [[0xff2a1c, 0x3a0b08], [0xffb300, 0x3a2a05], [0x16ff6c, 0x06321a]];
+    const groupes = {};
+    for (const axe of ['z', 'x']) groupes[axe] = lampes[axe].map((liste, n) => {
+      const m = new T.MeshBasicMaterial({ color: teintes[n][1] }), o = new T.InstancedMesh(disque, m, liste.length);
+      liste.forEach((q, i) => o.setMatrixAt(i, q)); o.frustumCulled = false; S.add(o); return m;
+    });
+    return f => { for (const axe of ['z', 'x']) { const allume = f === axe ? 2 : f === 'o' + axe ? 1 : 0; groupes[axe].forEach((m, n) => m.color.setHex(teintes[n][n === allume ? 0 : 1])); } };
+  })();
   let horloge = 0;
   const phase = () => { const t = horloge % 20; return t < 8 ? 'z' : t < 10 ? 'oz' : t < 18 ? 'x' : 'ox'; };
 
@@ -465,7 +483,7 @@ window.NovaRP = function (j) {
   function invitesMaj(dt) {
     const vus = new Set();
     for (const p of net.autres().slice(0, 7)) {
-      const d = p.presence, car = Math.round(borne(d.car, 0, 17)), teinte = Math.round(borne(d.teinte, 0, 7));
+      const d = p.presence, car = Math.round(borne(d.car, 0, 22)), teinte = Math.round(borne(d.teinte, 0, 7));
       vus.add(p.peer);
       let q = invites.get(p.peer);
       if (q && (q.car !== car || q.teinte !== teinte)) { retirer(q); q = null; }
@@ -504,8 +522,7 @@ window.NovaRP = function (j) {
 
   function circulation(dt) {
     const f = phase();
-    feuZ.forEach(m => m.material = f === 'z' ? vertM : f === 'oz' ? orangeM : rougeM);
-    feuX.forEach(m => m.material = f === 'x' ? vertM : f === 'ox' ? orangeM : rougeM);
+    feux(f);
     for (const c of trafic) {
       const [dx, dz] = DIRS[c.d];
       let cible = 11;
@@ -680,10 +697,11 @@ window.NovaRP = function (j) {
     // caméra : poursuite, lointaine, intérieure
     soleil.position.set(x + 45, 75, z + 30); soleil.target.position.set(x, 0, z); dome.position.set(x, 0, z); nuages.rotation.y += dt * .004;
     const interieur = !e.aPied && !V_ && P.vue % 4 === 2;
-    const [, dist, haut, regard] = e.aPied ? ['', 5.5, 3, 1.3] : j.VUES[P.vue % 4];
+    const [, dist, haut, regard] = e.aPied ? ['', 3.9, 2.35, 1.25] : j.VUES[P.vue % 4];
     const but = new T.Vector3(x - Math.sin(cap) * dist, haut, z - Math.cos(cap) * dist);
     if (V_) { const d = P.vue % 4 === 1 ? 30 : V_.k === 'heli' ? 15 : 22; but.set(x - Math.sin(cap) * d, V_.y + d * .38, z - Math.cos(cap) * d); }
     if (interieur) C.position.copy(but); else C.position.lerp(but, 1 - Math.exp(-6 * dt));
+    window.NovaCam(C, e.aPied || V_ ? 0 : e.v, dt, true); if (auto) feuxStop(auto.g, !e.aPied && (j.commandes().frein || j.commandes().main));
     C.lookAt(x + Math.sin(cap) * 8, V_ ? V_.y + 2 : regard, z + Math.cos(cap) * 8);
     dome.position.y = V_ ? V_.y * .8 : 0;
     fume -= dt;

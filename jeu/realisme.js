@@ -18,7 +18,7 @@ window.NovaReal = (function () {
 
   // --- personnages ---
   const tour = (pts, n) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), n || 9);
-  const membre = (r1, r2, L) => tour([[0, -L - .02], [r2 * .8, -L], [r2, -L + .06], [r1 * 1.05, -L * .4], [r1, -.05], [r1 * .7, .02], [0, .04]], 8);
+  const membre = (r1, r2, L) => tour([[0, -L - .035], [r2 * .8, -L - .025], [r2 * 1.02, -L + .02], [(r1 + r2) * .5, -L * .6], [r1 * 1.04, -L * .3], [r1, -.04], [r1 * .75, .025], [0, .045]], 14);
   const boule = new T.SphereGeometry(1, 12, 10), cube = new T.BoxGeometry(1, 1, 1);
   let G = null;
   function formes() {
@@ -32,6 +32,11 @@ window.NovaReal = (function () {
     const blancs = fondre([[rond, M(-.05, .228, .123, .033, .028, .018)], [rond, M(.05, .228, .123, .033, .028, .018)]]);
     const traits = fondre([[boule, M(-.049, .228, .14, .016, .019, .006)], [boule, M(.049, .228, .14, .016, .019, .006)], [cube, M(-.052, .275, .13, .05, .012, .016, 0, 0, .1)], [cube, M(.052, .275, .13, .05, .012, .016, 0, 0, -.1)]]);
     const bouche = fondre([[new T.TorusGeometry(.032, .006, 6, 12, Math.PI * .8), M(0, .155, .129, 1, 1, 1, .2, 0, Math.PI * 1.1)]]);
+    const iris = fondre([[rond, M(-.049, .228, .139, .02, .023, .006)], [rond, M(.049, .228, .139, .02, .023, .006)]]);
+    const reflets = fondre([[boule, M(-.043, .236, .147, .006, .006, .003)], [boule, M(.055, .236, .147, .006, .006, .003)]]);
+    const col = fondre([[new T.TorusGeometry(.068, .016, 8, 18), M(0, .585, 0, 1, 1, .8, Math.PI / 2)]]);
+    const sac = fondre([[rond, M(0, .33, -.17, .12, .16, .075)], [cube, M(-.11, .42, -.02, .035, .3, .22)], [cube, M(.11, .42, -.02, .035, .3, .22)]]);
+    const lunettes = fondre([[new T.TorusGeometry(.035, .006, 6, 16), M(-.05, .228, .148)], [new T.TorusGeometry(.035, .006, 6, 16), M(.05, .228, .148)], [cube, M(0, .235, .15, .03, .007, .007)]]);
     const calotte = new T.SphereGeometry(1, 20, 12, 0, TAU, 0, Math.PI * .5);
     const court = fondre([[calotte, M(0, .25, -.012, .147, .146, .154, -.34)]]);
     const long_ = fondre([[calotte, M(0, .25, -.012, .156, .156, .164, -.34)], [rond, M(0, .13, -.085, .14, .17, .075)], [rond, M(-.125, .16, -.03, .045, .12, .06)], [rond, M(.125, .16, -.03, .045, .12, .06)]]);
@@ -41,9 +46,9 @@ window.NovaReal = (function () {
     const semelle = fondre([[rond, M(0, -.462, .045, .078, .022, .136)]]);
     const main = fondre([[rond, M(0, -.315, 0, .042, .058, .048)], [rond, M(0, -.29, .04, .018, .03, .018)]]);
     const ceinture = fondre([[new T.CylinderGeometry(1, 1, 1, 20), M(0, .035, 0, .178, .04, .128)]]);
-    return G = { torse, bassin, tete, blancs, traits, bouche, court, long_, afro, casquette, cuisse: membre(.095, .07, .43), tibia: membre(.07, .05, .41), bras: fondre([[membre(.066, .048, .3), M(0, 0, 0)], [rond, M(0, -.025, 0, .082, .08, .078)]]), avant: membre(.049, .036, .28), chaussure, semelle, main, ceinture };
+    return G = { iris, reflets, col, sac, lunettes, torse, bassin, tete, blancs, traits, bouche, court, long_, afro, casquette, cuisse: fondre([[membre(.092, .071, .43), M(0, 0, 0)]]), tibia: membre(.069, .052, .41), bras: fondre([[membre(.064, .049, .3), M(0, 0, 0)], [rond, M(0, -.03, 0, .065, .072, .065)]]), avant: membre(.048, .038, .28), chaussure, semelle, main, ceinture };
   }
-  const mats = new Map(), mat = c => { if (!mats.has(c)) mats.set(c, new T.MeshLambertMaterial({ color: c })); return mats.get(c); };
+  const mats = new Map(), mat = c => { if (!mats.has(c)) mats.set(c, new T.MeshStandardMaterial({ color: c, roughness: .72, metalness: 0, emissive: c, emissiveIntensity: .07 })); return mats.get(c); };
   const PEAUX = [0x4a2a18, 0x6b4028, 0x8d5524, 0xc68642, 0xe0ac69], HAUTS = [0xc0392b, 0x1f618d, 0xd4a017, 0x148f77, 0x6c3483, 0xecf0f1, 0x2c3e50, 0xd35400];
   const BAS = [0x1b2436, 0x2e3a52, 0x4a4238, 0x23272e, 0x8a7a60], CHEVEUX = [0x0d0a09, 0x1c120c, 0x0d0a09, 0x3a2414];
   function personne(n, couleur) {
@@ -53,8 +58,15 @@ window.NovaReal = (function () {
     const corps = art(g, 0, 0);
     piece(F.bassin, bas, corps, 0, .93); piece(F.torse, haut, corps, 0, .95, 0, true);
     piece(F.tete, peau, corps, 0, 1.47, 0, true); piece(F.blancs, mat(0xf7f4ee), corps, 0, 1.47); piece(F.traits, noir, corps, 0, 1.47); piece(F.bouche, mat(0x6e1f24), corps, 0, 1.47); piece(F.ceinture, mat(0x2a1a10), corps, 0, .95);
+    const tetiere = art(corps, 0, 1.47);
+    for (const o of corps.children.slice()) if (o !== tetiere && o.isMesh && o.position.y === 1.47) { o.position.y = 0; tetiere.add(o); }
+    tetiere.scale.setScalar(1.16);
+    piece(F.iris, mat([0x3b2413, 0x1d120b, 0x2b4a63][n % 5 === 2 ? 2 : n % 2]), tetiere); piece(F.reflets, mat(0xffffff), tetiere);
+    if (n % 6 === 1) piece(F.lunettes, noir, tetiere);
+    piece(F.col, mat(n % 2 ? 0xf5f5f5 : 0x20242c), corps, 0, .95);
+    if (n % 4 === 2) piece(F.sac, mat(HAUTS[(n + 5) % HAUTS.length]), corps, 0, .95, 0, true);
     const coiffe = n % 7 === 3 ? F.casquette : [F.court, F.afro, F.long_][n % 3];
-    piece(coiffe, mat(coiffe === F.casquette ? HAUTS[(n + 2) % HAUTS.length] : CHEVEUX[n % CHEVEUX.length]), corps, 0, 1.47, 0, true);
+    piece(coiffe, mat(coiffe === F.casquette ? HAUTS[(n + 2) % HAUTS.length] : CHEVEUX[n % CHEVEUX.length]), tetiere, 0, 0, 0, true);
     const cuisses = [], genoux = [], epaules = [], coudes = [];
     for (const c of [-1, 1]) {
       const h = art(corps, c * .095, .9); cuisses.push(h); piece(F.cuisse, bas, h, 0, 0, 0, true);

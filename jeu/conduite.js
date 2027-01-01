@@ -3,6 +3,12 @@
    p : { vmax, acc, adherence (accélération latérale max), reponse, frein, direction } */
 (function () {
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+  // caméra : le champ de vision s'ouvre avec la vitesse, et tremble un peu à fond
+  window.NovaCam = function (C, v, dt, secoue) {
+    const k = Math.min(1, Math.abs(v) / 65), z = 1 / (1 + .24 * k * k);
+    C.zoom += (z - C.zoom) * Math.min(1, 4 * dt); C.updateProjectionMatrix();
+    if (secoue && k > .7) { C.position.x += (Math.random() - .5) * .07 * (k - .7); C.position.y += (Math.random() - .5) * .07 * (k - .7); }
+  };
   window.NovaConduite = function (c, cmd, p, dt) {
     let fx = Math.sin(c.h), fz = Math.cos(c.h);
     let v = c.vx * fx + c.vz * fz;

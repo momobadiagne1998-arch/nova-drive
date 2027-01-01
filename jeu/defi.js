@@ -185,7 +185,7 @@ window.NovaDefi = function (j) {
       e.vz -= G * pz * Math.cos(e.cap) * .55 * dt; e.vx -= G * dx * .5 * dt;
       const c = { x: e.x, z: e.z, h: e.cap, vx: e.vx, vz: e.vz, r: e.r };
       const res = window.NovaConduite(c, { gaz: cmd.gaz, frein: e.fini && v < 1 ? false : cmd.frein, main: cmd.main, volant: e.braq }, reg, dt);
-      glisse = res.glisse; Object.assign(e, { x: c.x, z: c.z, cap: c.h, vx: c.vx, vz: c.vz, r: c.r });
+      glisse = res.glisse; feuxStop(auto.g, cmd.frein || cmd.main); Object.assign(e, { x: c.x, z: c.z, cap: c.h, vx: c.vx, vz: c.vz, r: c.r });
     } else { e.x += e.vx * dt; e.z += e.vz * dt; }
     // contact avec la piste
     const gy = sol(e.x, e.z), libre = y0 + e.vy * dt - G * dt * dt / 2;
@@ -266,6 +266,7 @@ window.NovaDefi = function (j) {
     const [, dist, haut, regard] = j.VUES[P.vue % 4], fx = Math.sin(e.cap), fz = Math.cos(e.cap);
     const but = new T.Vector3(e.x - fx * dist, e.y + haut + (P.vue % 4 < 2 ? 1.5 : 0), e.z - fz * dist);
     if (P.vue % 4 === 2) C.position.copy(but); else if (!e.noyade) C.position.lerp(but, 1 - Math.exp(-9 * dt));
+    window.NovaCam(C, e.noyade ? 0 : Math.hypot(e.vx, e.vz), dt, true);
     if (e.noyade) C.lookAt(e.x, e.y, e.z); else C.lookAt(e.x + fx * 9, e.y + regard + e.vy * .12, e.z + fz * 9);
     fxD.maj(dt, C); dome.position.copy(C.position); eau.offset.x += dt * .004; eau.offset.y += dt * .0025;
     // interface
