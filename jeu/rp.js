@@ -218,7 +218,9 @@ window.NovaRP = function (j) {
     { id: 'resto', nom: 'Restaurant Téranga', i: -2, j: -1, couleur: '#b8451f' },
     { id: 'immo', nom: 'Agence immobilière', i: 0, j: -2, couleur: '#0f7f8f' },
     { id: 'safari', nom: 'Safari Savane', i: 2, j: 0, couleur: '#8a6a12', zone: true },
-    { id: 'plage', nom: 'Plage de Nova', i: -3, j: 0, couleur: '#0a7fb0', zone: true }
+    { id: 'plage', nom: 'Plage de Nova', i: -3, j: 0, couleur: '#0a7fb0', zone: true },
+    { id: 'banque', nom: 'Banque de Nova', i: -2, j: 1, couleur: '#b8901f' },
+    { id: 'bijou', nom: 'Bijouterie', i: 1, j: -2, couleur: '#128c9e' }
   ];
   LIEUX.forEach(q => { q.cx = q.i * PAS + PAS / 2; q.cz = q.j * PAS + PAS / 2; q.x = q.cx; q.z = q.j * PAS + 13; });
 
@@ -504,6 +506,9 @@ window.NovaRP = function (j) {
   const metiers = window.NovaMetiers({ aero, $, P, S, e, message, sons: j.sons, compter: j.compter, sauver: () => sauver(), copie: i => copie(i), auto: () => auto,
     lieu: id => LIEUX.find(q => q.id === id), fumee: p => fx.fumee(p),
     vues: monde.vues, balise: (p, c) => { balise.visible = !!p; if (p) { balise.position.set(p.x, 7, p.z); balise.material.color.set(c || 0x20d6ff); } } });
+  const crime = window.NovaCrime({ $, P, S, e, message, sons: j.sons, sauver: () => sauver(), copie: i => copie(i), collisions: (x, z, r) => collisions(x, z, r),
+    avant: () => { metiers.arreter(); metiers.fermer(); balise.visible = false; },
+    liberer: () => { const q = LIEUX.find(l => l.id === 'police'); e.aPied = false; auPoint(q.x, q.z - 9.6, Math.PI / 2); } });
   const pluieG = new T.BufferGeometry(), gouttes = new Float32Array(1800);
   for (let i = 0; i < 600; i++) { gouttes[i * 3] = Math.random() * 60 - 30; gouttes[i * 3 + 1] = Math.random() * 20; gouttes[i * 3 + 2] = Math.random() * 60 - 30; }
   pluieG.setAttribute('position', new T.BufferAttribute(gouttes, 3));
@@ -619,6 +624,7 @@ window.NovaRP = function (j) {
   const ACTIONS = { station: 'Faire le plein', concession: 'Voir les voitures', garage: 'Entrer au garage', maison: 'Dormir', travail: 'Choisir un métier', hopital: 'Devenir ambulancier', police: 'Prendre le service', meet: 'Saluer la foule', hotel: 'Navette de l’hôtel', resto: 'Livrer des repas', immo: 'Voir les logements', safari: 'Guider un safari', plage: 'Prendre une photo', rue: 'Lancer la course de rue' };
 
   function action() {
+    if (crime.actif()) return;
     if (e.appareil) { if (Math.abs(e.v) > 2) return message('Arrête la voiture d\u2019abord.'); return embarquer(e.appareil); }
     if (!e.proche && e.bete) return photographier(e.bete);
     if (!e.proche && e.logis) { if (Math.abs(e.v) > 3) return message('Arrête la voiture d\u2019abord.'); return seReposer(); }
@@ -644,6 +650,7 @@ window.NovaRP = function (j) {
     else if (q.id === 'safari') metiers.demarrer('guide');
     else if (q.id === 'plage') $('photo').click();
     else if (q.id === 'immo') agence();
+    else if (q.id === 'banque' || q.id === 'bijou') crime.demarrer(q.id);
     else { j.sons.klaxon(); j.sons.applaudir(2.5); message('Le public t\u2019acclame !'); }
     sauver();
   }
@@ -716,6 +723,7 @@ window.NovaRP = function (j) {
     g2.fillStyle = '#7d8598'; g2.fillRect(X(230), Y(402), 460 * k, 34 * k); g2.fillStyle = '#fff'; g2.font = 'bold 11px system-ui'; g2.textAlign = 'center'; g2.fillText('✈ AÉROPORT', 75, Y(320));
     for (const a of Object.values(aero.appareils)) { g2.fillStyle = a.k === 'heli' ? '#ff4438' : '#ff9a2e'; g2.beginPath(); g2.arc(X(a.x), Y(a.z), 3.5, 0, 7); g2.fill(); }
     LIEUX.forEach(q => { g2.fillStyle = q.couleur; g2.fillRect(X(q.x) - 4, Y(q.z) - 4, 8, 8); });
+    crime.police().forEach((q, i) => { g2.fillStyle = (Math.floor(horloge * 4) + i) % 2 ? '#ff2d2d' : '#3d7bff'; g2.beginPath(); g2.arc(X(q.x), Y(q.z), 5, 0, 7); g2.fill(); });
     const c = metiers.cible(); if (c) { g2.fillStyle = '#20d6ff'; g2.beginPath(); g2.arc(X(c.x), Y(c.z), 6, 0, 7); g2.fill(); }
     const x = e.vol ? e.vol.x : e.aPied ? e.px : e.x, z = e.vol ? e.vol.z : e.aPied ? e.pz : e.z, a = e.vol ? e.vol.cap : e.aPied ? e.pcap : e.cap;
     g2.save(); g2.translate(X(x), Y(z)); g2.rotate(-a); g2.fillStyle = '#ffb020';
@@ -728,7 +736,7 @@ window.NovaRP = function (j) {
       auto.g.visible = true; C.position.set(x + Math.sin(orbite) * 8.5, 2.4, z + Math.cos(orbite) * 8.5); C.lookAt(x, .9, z); j.sons.effets(0, 0, dt, true); return j.R.render(S, C);
     }
     horloge += dt;
-    const cmd = course && course.t < 0 || !$('metiers').hidden ? { volant: 0 } : j.commandes();   // { gaz, frein, main, volant }
+    const cmd = course && course.t < 0 || !$('metiers').hidden || crime.enPrison() ? { volant: 0 } : j.commandes();   // { gaz, frein, main, volant }
     e.braq += (cmd.volant - e.braq) * Math.min(1, 9 * dt);
     let glisse = 0;
     if (e.vol) aero.piloter(e.vol, dt, cmd, e.braq);
@@ -745,7 +753,7 @@ window.NovaRP = function (j) {
         const ax = x + Math.sin(e.cap) * d, az = z + Math.cos(e.cap) * d;
         const [nx, nz, c] = collisions(ax, az, 1.15); x += nx - ax; z += nz - az; choc = choc || c;
       }
-      for (const c of [...(course ? rivaux.filter(o => !o.fini) : trafic), ...voies]) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < 3 && d > .01) { x += dx / d * (3 - d); z += dz / d * (3 - d); choc = true; } }
+      for (const c of [...(course ? rivaux.filter(o => !o.fini) : trafic), ...voies, ...crime.police()]) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < 3 && d > .01) { x += dx / d * (3 - d); z += dz / d * (3 - d); choc = true; } }
       if (choc) {
         // on retire la vitesse dirigée vers l'obstacle ; un choc violent abîme la carrosserie
         const px = x - x0, pz = z - z0, d = Math.hypot(px, pz);
@@ -787,8 +795,8 @@ window.NovaRP = function (j) {
     const prise = monde.maj(dt, t, x, z, pietons, loin);
     if (prise) { const tout = prise.n === prise.total, g = window.vipGain(50 + (tout ? 2000 : 0)); P.credits += g; j.compter('pieces'); j.sons.portiere(); message((tout ? 'Toutes les pièces d’or trouvées ! ' : 'Pièce d’or ' + prise.n + ' / ' + prise.total + ' : ') + '+' + g + ' crédits.'); sauver(); }
 
-    if (!course) metiers.maj(dt, t);
-    $('metier').hidden = !!course; $('histoire').hidden = !!course; $('metier').textContent = metiers.actif() ? 'Arrêter' : 'Métiers';
+    if (!course) { metiers.maj(dt, t); crime.maj(dt, t); }
+    $('metier').hidden = !!course || crime.actif(); $('histoire').hidden = !!course || crime.actif(); $('replacer').hidden = crime.actif(); $('metier').textContent = metiers.actif() ? 'Arrêter' : 'Métiers';
 
     // caméra : poursuite, lointaine, intérieure
     soleil.position.set(x + 45, 75, z + 30); soleil.target.position.set(x, 0, z); dome.position.set(x, 0, z); nuages.rotation.y += dt * .004;
@@ -813,14 +821,14 @@ window.NovaRP = function (j) {
     const libre = !V_ && !course && !e.proche && !e.appareil;
     e.bete = libre ? monde.animalProche(x, z) : null; if (e.bete && album().vus.includes(e.bete.espece)) e.bete = null;
     e.logis = libre && !e.bete ? chezToi(x, z) : null;
-    const b = $('action'); b.hidden = !(e.proche || e.appareil || e.bete || e.logis) || !!course; $('sortir').hidden = !!course; if (e.appareil) b.textContent = 'Piloter l\u2019' + e.appareil.nom; else if (e.proche) b.textContent = ACTIONS[e.proche.id]; else if (e.bete) b.textContent = '📷 Photographier ' + ARTICLE[e.bete.espece]; else if (e.logis) b.textContent = '🏠 Se reposer chez toi';
+    const b = $('action'); b.hidden = !(e.proche || e.appareil || e.bete || e.logis) || !!course || crime.actif(); $('sortir').hidden = !!course; if (e.appareil) b.textContent = 'Piloter l\u2019' + e.appareil.nom; else if (e.proche) b.textContent = crime.CIBLES[e.proche.id] ? crime.libelle(e.proche.id) : ACTIONS[e.proche.id]; else if (e.bete) b.textContent = '📷 Photographier ' + ARTICLE[e.bete.espece]; else if (e.logis) b.textContent = '🏠 Se reposer chez toi';
     marques.forEach(q => q.rotation.y = t * 2);
     if (e.proche && e.proche.id === 'station' && P.rp.degats > 0) b.textContent = 'Réparer (' + Math.ceil(P.rp.degats * 5) + ' cr)';
     $('sortir').textContent = V_ ? 'Sortir' : e.aPied ? 'Monter' : 'Sortir';
     e.duree -= dt;
     const hh = Math.floor(e.heure), mm = Math.floor((e.heure % 1) * 60);
     $('vit').textContent = V_ ? Math.round(Math.abs(V_.v) * 3.6) + ' km/h · ' + Math.round(V_.y) + ' m' : e.aPied ? 'À pied' : Math.round(Math.abs(e.v) * 3.6) + ' km/h';
-    $('chr').innerHTML = P.credits + ' crédits<br>Essence ' + Math.round(P.rp.essence) + ' %<br>' + String(hh).padStart(2, '0') + ' h ' + String(mm).padStart(2, '0') + (e.neige ? ' · neige' : e.pluie ? ' · pluie' : '') + (P.rp.degats > 0 ? '<br>Dégâts ' + Math.round(P.rp.degats) + ' %' : '') + (metiers.actif() ? '<br>' + metiers.texte() : '');
+    $('chr').innerHTML = P.credits + ' crédits<br>Essence ' + Math.round(P.rp.essence) + ' %<br>' + String(hh).padStart(2, '0') + ' h ' + String(mm).padStart(2, '0') + (e.neige ? ' · neige' : e.pluie ? ' · pluie' : '') + (P.rp.degats > 0 ? '<br>Dégâts ' + Math.round(P.rp.degats) + ' %' : '') + (metiers.actif() ? '<br>' + metiers.texte() : '') + crime.texte();
     if (course) $('chr').innerHTML = 'Course · ' + rang() + 'e / 4<br>Passage ' + course.k + ' / ' + (PARCOURS.length - 1) + '<br>' + Math.max(0, course.t).toFixed(1) + ' s';
     $('annonce').textContent = e.duree > 0 ? e.texte : ''; $('annonce').hidden = e.duree <= 0;
     dessinerCarte();
@@ -843,7 +851,7 @@ window.NovaRP = function (j) {
     if (collisions(e.x, e.z, 1)[2]) replacer();
     C.position.set(e.x - Math.sin(e.cap) * 9, 4, e.z - Math.cos(e.cap) * 9);
   }
-  function quitter() { if (e.vol) { const a = e.vol; debarquer(); aero.ramener(a); e.aPied = false; } sortirPhoto(); metiers.fermer(); metiers.arreter(); $('metier').hidden = true; $('histoire').hidden = true; if (course) { finCourse(); replacer(); } sauver(); net.quitter(); invites.forEach(retirer); invites.clear(); j.arreter(); }
+  function quitter() { if (e.vol) { const a = e.vol; debarquer(); aero.ramener(a); e.aPied = false; } sortirPhoto(); crime.annuler(); metiers.fermer(); metiers.arreter(); $('metier').hidden = true; $('histoire').hidden = true; if (course) { finCourse(); replacer(); } sauver(); net.quitter(); invites.forEach(retirer); invites.clear(); j.arreter(); }
   $('metier').onclick = () => { if (metiers.actif()) { metiers.arreter(); message('Métier arrêté.'); } else metiers.menu(); };
   $('histoire').onclick = () => metiers.histoire();
   $('action').onclick = action; $('sortir').onclick = descendre;
@@ -859,5 +867,5 @@ window.NovaRP = function (j) {
   }
   function redimensionner(w, h2) { C.aspect = w / h2; C.fov = w < h2 ? 80 : 62; C.updateProjectionMatrix(); }
   const placer = (x, z, cap, v) => { e.x = x; e.z = z; if (cap !== undefined) e.cap = cap; e.v = v || 0; e.vx = Math.sin(e.cap) * e.v; e.vz = Math.cos(e.cap) * e.v; e.r = 0; C.position.set(x - Math.sin(e.cap) * 9, 4, z - Math.cos(e.cap) * 9); };
-  return { placer, monde, agence, metiers, aero, embarquer, etat: e, boucle, courseRue, entrer, quitter, image, redimensionner };
+  return { placer, monde, agence, crime, metiers, aero, embarquer, etat: e, boucle, courseRue, entrer, quitter, image, redimensionner };
 };

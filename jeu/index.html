@@ -180,7 +180,8 @@ button svg{width:26px;height:26px;display:inline-block;vertical-align:middle}
 <script src="conduite.js"></script>
 <script src="realisme.js"></script>
 <script src="metiers.js"></script>
-<script src="vehicules.js"></script><script src="aero.js"></script><script src="monde.js"></script><script src="rp.js"></script>
+<script src="vehicules.js"></script><script src="aero.js"></script><script src="monde.js"></script><script src="crime.js"></script>
+<script src="rp.js"></script>
 <script src="defi.js"></script>
 <script>
 (function(){
@@ -559,6 +560,8 @@ const KLAXONS=[[[[392,494],0,.55]],[[[155,196],0,.9]],[[[523],0,.18],[[659],.18,
 const klaxon=(n)=>{son();if(!au)return;const t=au.currentTime;for(const[fs,d,l]of KLAXONS[n===undefined?P.klaxon||0:n])for(const f of fs)tonNote(busFx,'square',f,t+d,l,.16,2200);};
 const turbo=()=>{if(au)souffle(busFx,au.currentTime,.45,.25,'bandpass',4200,900);};
 const portiere=()=>{if(!au)return;const t=au.currentTime;tonNote(busFx,'sine',130,t,.18,.6,400);souffle(busFx,t,.07,.3,'lowpass',900);souffle(busFx,t+.11,.04,.2,'highpass',2500);};
+const sirene=()=>{if(!au)return;const t=au.currentTime;tonNote(busFx,'square',660,t,.5,.07,1600);tonNote(busFx,'square',880,t+.5,.5,.07,1600);};
+const frotter=()=>{son();if(au)souffle(busFx,au.currentTime,.18,.25,'bandpass',2400,900);};
 function applaudir(duree){if(!au)return;const t=au.currentTime;for(let i=0;i<duree*60;i++)souffle(busFx,t+Math.random()*duree,.03,.05+Math.random()*.12,'bandpass',900+Math.random()*1600);}
 let gazAvant=false,clap=0;
 // ralenti, plage de régime, formes d'onde, rapport entre les deux oscillateurs, filtre
@@ -925,7 +928,7 @@ $('defisRetour').onclick=()=>{$('defis').hidden=true;ecranModes();};
 function creerRP(){if(rp)return;rp=NovaRP({lumiere:()=>LUMIERES[P.lumiere||0],compter,$,P,R,VUES,abimer,reglages,voiture,sauver,env,photo:capture,habiller:v=>{v.peint.color.setHex(PEINTURES[P.peinture][1]);habiller(v,P);},
  commandes:()=>({gaz:t.gaz,frein:t.frein,main:t.drift,haut:t.monte,bas:t.descend,volant:Math.max(-1,Math.min(1,(t.d?1:0)-(t.g?1:0)+roue))}),
  perf:()=>({v:56*(1+P.niv.moteur*.05)*AUTOS[P.voiture].perf[0],acc:25*(1+P.niv.turbo*.09)*AUTOS[P.voiture].perf[1]}),
- sons:{klaxon,portiere,applaudir,effets},couleur:i=>PEINTURES[i][1],ouvrir:v=>aller(v),arreter:()=>{vue='lobby';for(const k in t)t[k]=false;}});taille();}
+ sons:{klaxon,portiere,applaudir,effets,sirene,frotter},couleur:i=>PEINTURES[i][1],ouvrir:v=>aller(v),arreter:()=>{vue='lobby';for(const k in t)t[k]=false;}});taille();}
 function ecranModes(){creerDefi();vue='modes';box.dataset.vue=vue;actif=false;forcee=null;
  for(const id of['lobby','atelier','menu','cartes','charge'])$(id).hidden=true;
  if(!images){images=true;placer();
