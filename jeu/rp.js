@@ -111,6 +111,22 @@ window.NovaRP = function (j) {
   }
   function corniche(x, z, w, l, y, m, d, e) { bloc(w + d, e, l + d, m, x, y, z, true); }
   let boutique = 0;
+  // éléments modelés dans Blender : fenêtres en relief, auvents, balcons, équipements de toit
+  const EL = window.NovaElements(T), toile = [0xb8322a, 0x1f6a50, 0x23489c, 0xc98a1a].map(c => new T.MeshLambertMaterial({ color: c, side: T.DoubleSide }));
+  const cadres = [0xf4f1ea, 0xe9dcc9, 0x6b5648, 0xf4f1ea, 0xefe8da].map(mat);
+  function element(nom, m, x, y, z, ry, sx, sy, sz, ombre) { const o = pose(EL[nom], m, x, y, z, ombre); o.rotation.y = ry || 0; o.scale.set(sx || 1, sy || 1, sz || 1); return o; }
+  const cotes = (x, z, w, l) => [[x, z + l / 2, 0, w, 1, 0], [x, z - l / 2, Math.PI, w, -1, 0], [x + w / 2, z, Math.PI / 2, l, 0, -1], [x - w / 2, z, -Math.PI / 2, l, 0, 1]];
+  function fenetres(x, z, w, l, h, m) {
+    if (P.qualite === 0) return;                      // téléphones modestes : la façade peinte suffit
+    const H = h - 4, ny = Math.max(1, Math.round(H / 3.2)), eh = H / ny;
+    for (const [cx, cz, ry, larg, tx, tz] of cotes(x, z, w, l)) {
+      const nx = Math.max(1, Math.round(larg / 3.4)), el = larg / nx;
+      for (let r = 0; r < Math.min(ny, 3); r++) for (let c = 0; c < nx; c++) {
+        const a = -larg / 2 + (c + .5) * el;
+        element('fenetre', m, cx + tx * a, 4 + (r + .5625) * eh, cz + tz * a, ry, el * .52, eh * .58, 1);
+      }
+    }
+  }
   function immeuble(x, z, w, h, l, k) {
     const tourVerre = h > 22 && k % 2 === 0;
     // rez-de-chaussée : vitrines, piliers, porte et enseigne sur les quatre côtés
@@ -123,7 +139,8 @@ window.NovaRP = function (j) {
       const p = pose(boiteG, metal, x + dx + Math.sin(ry) * .02, 1.25, z + dz + Math.cos(ry) * .02); p.scale.set(Math.abs(Math.cos(ry)) * 1.6 + .08, 2.5, Math.abs(Math.sin(ry)) * 1.6 + .08);
     }
     corniche(x, z, w, l, 3.75, tourVerre ? metal : pierre, .7, .45);
-    if (!tourVerre && k % 3 === 0) bloc(w + 2, .18, l + 2, stores[k % 4], x, 2.75, z, true);
+    if (!tourVerre && k % 3 !== 1) for (const [cx, cz, ry, larg, tx, tz] of cotes(x, z, w, l)) for (const a of [-.27, .27])
+      element('auvent', toile[(k + (a > 0 ? 1 : 0)) % 4], cx + tx * a * larg + Math.sin(ry) * .05, 2.75, cz + tz * a * larg + Math.cos(ry) * .05, ry, Math.min(larg * .34, 5.5), 1, 1, true);
     if (tourVerre) {
       const m = tours[k % 3], h1 = 4 + (h - 4) * .7;
       corps(x, z, w, l, 4, h1, m); corniche(x, z, w, l, h1, metal, .4, .35);
@@ -135,16 +152,21 @@ window.NovaRP = function (j) {
       corps(x, z, w, l, 4, h, m);
       corniche(x, z, w, l, h, pierre, .9, .4); corniche(x, z, w, l, h + .55, m === maisons[1] || m === maisons[4] ? pierre : toit, .1, .7);
       for (const c of [-1, 1]) for (const d of [-1, 1]) bloc(.6, h - 4, .6, pierre, x + c * (w / 2 - .15), 4 + (h - 4) / 2, z + d * (l / 2 - .15));
+      fenetres(x, z, w, l, h, cadres[k % 5]);
       // balcons avec garde-corps
       if (k % 5 !== 1) for (let y = 7.1; y < h - 2; y += 3.2) for (const c of [-1, 1]) for (const a of k % 2 ? [-.25, .25] : [0]) {
         const lb = k % 2 ? w * .28 : w * .55, bx = x + a * w, bz = z + c * (l / 2 + .55);
         bloc(lb, .16, 1.1, pierre, bx, y, bz, true);
-        const g = pose(gardeG, garde, bx, y + .6, bz + c * .52); g.scale.set(lb, 1, 1);
-        for (const s2 of [-1, 1]) { const q = pose(gardeG, garde, bx + s2 * lb / 2, y + .6, bz); q.scale.set(1.04, 1, 1); q.rotation.y = Math.PI / 2; }
+        if (y < 15 && P.qualite !== 0) element('balcon', metal, bx, y, bz, c > 0 ? 0 : Math.PI, lb);
+        else {
+          const g = pose(gardeG, garde, bx, y + .6, bz + c * .52); g.scale.set(lb, 1, 1);
+          for (const s2 of [-1, 1]) { const q = pose(gardeG, garde, bx + s2 * lb / 2, y + .6, bz); q.scale.set(1.04, 1, 1); q.rotation.y = Math.PI / 2; }
+        }
       }
       // toit : climatiseurs, réservoir, antenne
-      for (let i = 0; i < 3; i++) bloc(1.6, .9, 1.1, clim, x - w * .3 + i * 2.1, h + 1.3, z + l * .2, true);
-      const cuve = pose(cuveG, k % 2 ? clim : metal, x + w * .25, h + 2, z - l * .2, true); cuve.scale.set(1.2, 2.2, 1.2);
+      for (let i = 0; i < 3; i++) element('clim', clim, x - w * .3 + i * 2.1, h + .85, z + l * .2, 0, 1, 1, 1, true);
+      element('parabole', pierre, x - w * .05, h + .85, z - l * .3, k * 1.7);
+      element('cuve', k % 2 ? clim : metal, x + w * .25, h + .85, z - l * .2, 0, 1.25, 1.25, 1.25, true);
       bloc(.1, 3.4, .1, metal, x - w * .3, h + 2.6, z - l * .3); bloc(1.2, .08, .08, metal, x - w * .3, h + 4, z - l * .3);
     }
     solide(x, z, w, l); hauts.push([x, z, w / 2, l / 2, tourVerre ? h * 1.25 + 1 : h + 1]);

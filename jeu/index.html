@@ -171,6 +171,9 @@ button svg{width:26px;height:26px;display:inline-block;vertical-align:middle}
 <p id="err" hidden>Le moteur 3D n'a pas pu se charger. Vérifie ta connexion et recharge la page.</p>
 </div>
 <script src="three.min.js"></script>
+<script src="modeles.js"></script>
+<script src="formes.js"></script>
+<script src="elements.js"></script>
 <script src="carrosserie.js"></script>
 <script src="boutique.js"></script>
 <script src="reseau.js"></script>
@@ -358,9 +361,9 @@ const AUTOS=[
  {nom:'Volta E',face:'fine',type:'Électrique',prix:10000,rr:.48,l:1.94,bas:.4,nez:.7,capot:1.04,queue:1.2,av:2.22,cab:[-1.9,1.1,1.7,-.25],perf:[1.1,1.32,1.12],aile:0,couleur:0xe9edf2,electrique:true}];
 const DETAIL={etrier:std(0xd3202a,.4,.4),disque:std(0x9aa0aa,.9,.3),grille:std(0x777d88,.9,.25),feu:std(0xff3030,.1,.15,{emissive:0x881010}),orange:std(0xffa020,.1,.2,{emissive:0x804800})};
 // finitions : ailes marquées, bas de caisse, calandre, poignées, freins, diffuseur
-function finitions(g,roues,A,E,peint,noir,chrome){const d=A.l/2,av=A.av,R0=A.rr,AR=R0+.06;
+function finitions(g,roues,A,E,peint,noir,chrome,blender){const d=A.l/2,av=A.av,R0=A.rr,AR=R0+.06;
  const arche=new THREE.TorusGeometry(AR+.012,A.carre?.07:.024,8,30,Math.PI);arche.rotateY(Math.PI/2);
- for(const x of[-1,1]){for(const z of[E,-E]){const o=obj(arche,noir,x*(d+.145),R0,z,g);o.castShadow=true;}
+ for(const x of[-1,1]){if(!blender)for(const z of[E,-E]){const o=obj(arche,noir,x*(d+.145),R0,z,g);o.castShadow=true;}
   boite(.12,.14,Math.max(.6,2*(E-AR)),noir,x*(d+.11),A.bas+.05,0,g);
   boite(.04,.045,.2,chrome,x*(d+.175),A.capot-.2,-.45,g);
   boite(.04,.05,.14,DETAIL.orange,x*(d+.035),A.nez-.14,av-.32,g);
@@ -375,7 +378,7 @@ function voiture(couleur,id){const A=AUTOS[id||0],g=new THREE.Group();S.add(g);
  if(A.moto){const m=Object.assign({g,peint,noir,A},NovaMoto(g,A,peint,env));m.ouvrants={portes:[],capot:[],coffre:[]};habiller(m,{jante:0,teinte:0,aileron:0,neon:0,bandes:0});return m;}
  const E=1.38,R0=A.rr,AR=R0+.06,th=Math.asin(Math.max(-.9,Math.min(.9,(A.bas-R0)/AR))),av=A.av;
  const[cr,ca,ht,hz]=A.cab;
- NovaCarrosserie(THREE,A,g,peint,verre);
+ const blender=NovaModele(THREE,A.nom,g,[peint,verre,noir]);if(!blender)NovaCarrosserie(THREE,A,g,peint,verre);
  if(A.carre){for(const x of[-.55,.55])boite(.07,.07,2,noir,x,ht+.18,cr+1.2,g);
   if(!A.benne){const secours=obj(new THREE.TorusGeometry(.34,.15,12,24),noir,0,1.2,-2.45,g);secours.castShadow=true;}}
  const demi=A.l/2,nezY=A.nez-.08;
@@ -407,7 +410,7 @@ function voiture(couleur,id){const A=AUTOS[id||0],g=new THREE.Group();S.add(g);
   const jante=new THREE.Group();r.add(jante);roues.push({p,r,jante});}
  const acc=new THREE.Group();g.add(acc);
  if(A.taille)g.scale.setScalar(A.taille);
- finitions(g,roues,A,E,peint,noir,chrome);const v0={g,peint,verre,roues,acc,noir,A,plaque};v0.ouvrants=ouvrants(v0,E);habiller(v0,{jante:0,teinte:0,aileron:A.aile!==undefined?A.aile:id?0:1,neon:0,bandes:0});return v0;}
+ finitions(g,roues,A,E,peint,noir,chrome,blender);const v0={g,peint,verre,roues,acc,noir,A,plaque};v0.ouvrants=ouvrants(v0,E);habiller(v0,{jante:0,teinte:0,aileron:A.aile!==undefined?A.aile:id?0:1,neon:0,bandes:0});return v0;}
 // portes, capot et coffre : panneaux articulés posés sur la carrosserie
 function ouvrants(v,E){const A=v.A,g=v.g,[cr,ca]=A.cab,aile=A.carre?A.capot:2*A.rr+.3,liste={portes:[],capot:[],coffre:[]},creux=std(0x0a0a0c,.3,.8),metal=std(0x8a9099,.9,.35),siege=std(0x5a1f1a,.1,.8);
  const courbe=(p0,p1,p2,larg,dessous)=>{const pts=[],n=12;for(let i=0;i<=n;i++){const t=.08+i/n*.84,u=1-t;pts.push([u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1]+dessous]);}

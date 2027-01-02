@@ -45,8 +45,10 @@ window.NovaReal = (function () {
     const chaussure = fondre([[rond, M(0, -.425, .045, .072, .056, .128)]]);
     const semelle = fondre([[rond, M(0, -.462, .045, .078, .022, .136)]]);
     const main = fondre([[rond, M(0, -.315, 0, .042, .058, .048)], [rond, M(0, -.29, .04, .018, .03, .018)]]);
-    const ceinture = fondre([[new T.CylinderGeometry(1, 1, 1, 20), M(0, .035, 0, .178, .04, .128)]]);
-    return G = { iris, reflets, col, sac, lunettes, torse, bassin, tete, blancs, traits, bouche, court, long_, afro, casquette, cuisse: fondre([[membre(.092, .071, .43), M(0, 0, 0)]]), tibia: membre(.069, .052, .41), bras: fondre([[membre(.064, .049, .3), M(0, 0, 0)], [rond, M(0, -.03, 0, .065, .072, .065)]]), avant: membre(.048, .038, .28), chaussure, semelle, main, ceinture };
+    const ceinture = fondre([[new T.CylinderGeometry(1, 1, 1, 20), M(0, .035, 0, .14, .035, .138)]]);
+    G = { iris, reflets, col, sac, lunettes, torse, bassin, tete, blancs, traits, bouche, court, long_, afro, casquette, cuisse: fondre([[membre(.092, .071, .43), M(0, 0, 0)]]), tibia: membre(.069, .052, .41), bras: fondre([[membre(.064, .049, .3), M(0, 0, 0)], [rond, M(0, -.03, 0, .065, .072, .065)]]), avant: membre(.048, .038, .28), chaussure, semelle, main, ceinture };
+    if (window.NovaFormes) Object.assign(G, window.NovaFormes(T));   // volumes modelés dans Blender
+    return G;
   }
   const mats = new Map(), mat = c => { if (!mats.has(c)) mats.set(c, new T.MeshStandardMaterial({ color: c, roughness: .72, metalness: 0, emissive: c, emissiveIntensity: .07 })); return mats.get(c); };
   const PEAUX = [0x4a2a18, 0x6b4028, 0x8d5524, 0xc68642, 0xe0ac69], HAUTS = [0xc0392b, 0x1f618d, 0xd4a017, 0x148f77, 0x6c3483, 0xecf0f1, 0x2c3e50, 0xd35400];
